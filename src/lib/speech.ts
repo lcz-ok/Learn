@@ -7,6 +7,12 @@ const BCP47: Record<LangCode, string> = {
   en: "en-US",
   ja: "ja-JP",
   ko: "ko-KR",
+  fr: "fr-FR",
+  de: "de-DE",
+  es: "es-ES",
+  it: "it-IT",
+  pt: "pt-PT",
+  ru: "ru-RU",
 };
 
 export function speechSynthesisAvailable(): boolean {

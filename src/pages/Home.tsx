@@ -23,7 +23,7 @@ export function Home() {
         <div className="mx-auto max-w-6xl px-4 pb-20 pt-16 text-center sm:pt-24">
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-xs font-semibold text-brand-200">
             <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
-            全新沉浸式语言学习体验已上线
+            LinguaVerse 3.0 · 九大语言 · 每门 12,000+ 单词与句子
           </div>
           <h1 className="text-4xl font-black leading-tight tracking-tight sm:text-6xl">
             打开世界的钥匙
@@ -33,8 +33,9 @@ export function Home() {
             </span>
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-base text-slate-300 sm:text-lg">
-            英语、日语、韩语一站式学习。分级课程、互动练习、口语跟读、智能学习路径与社区陪伴，
-            让每一次开口都更接近流利。
+            英语、日语、韩语、法语、德语、西班牙语、意大利语、葡萄牙语、俄语九种语言一站式学习。
+            每种语言 12,000+ 单词、12,000+ 句子，A1 到 C1 分级课程，
+            词汇 / 语法 / 口语 / 听力四大练习从简单到复杂全覆盖，三端数据实时同步。
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <Link to="/register" className="btn-primary px-6 py-3 text-base">立即开始学习 →</Link>
@@ -54,6 +55,11 @@ export function Home() {
                 <div className="text-xl font-extrabold">{l.name}</div>
                 <div className="font-jp font-semibold text-slate-400">{l.nativeName}</div>
                 <p className="mt-3 text-sm text-slate-400">{l.tagline}</p>
+                <div className="mt-3 flex flex-wrap gap-3 text-xs text-slate-500">
+                  <span>📖 {l.vocabCount.toLocaleString()} 单词</span>
+                  <span>💬 {l.sentenceCount.toLocaleString()} 句子</span>
+                  <span>🎯 A1–C1 全分级</span>
+                </div>
               </div>
             ))}
           </div>

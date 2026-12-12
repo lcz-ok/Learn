@@ -1,6 +1,6 @@
 // Core domain types for the LinguaVerse learning platform
 
-export type LangCode = "en" | "ja" | "ko";
+export type LangCode = "en" | "ja" | "ko" | "fr" | "de" | "es" | "it" | "pt" | "ru";
 
 export type ModuleType = "vocab" | "grammar" | "speaking" | "listening";
 
@@ -11,6 +11,8 @@ export interface LanguageInfo {
   flag: string;
   gradient: string;
   tagline: string;
+  vocabCount: number;
+  sentenceCount: number;
 }
 
 export interface VocabItem {

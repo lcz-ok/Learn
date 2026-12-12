@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { LangCode, UserStats } from "../data/types";
 import { ACHIEVEMENTS } from "../data/achievements";
+import { ALL_LANG_CODES } from "../data/languages";
 import { COURSES } from "../data/courses";
 import { load, save, remove, STORAGE_KEYS, hashPassword, uid, setCloudSyncReady } from "../lib/storage";
 import { cloudPullAll } from "../lib/cloudApi";
@@ -32,7 +33,7 @@ function makeAdmin(): User {
     email: ADMIN_EMAIL,
     passwordHash: hashPassword(ADMIN_PASSWORD),
     avatar: "👑",
-    preferredLangs: ["en", "ja", "ko"],
+    preferredLangs: ALL_LANG_CODES,
     goal: "平台管理",
     createdAt: Date.now(),
     isAdmin: true,
@@ -52,7 +53,7 @@ function ensureAdmin(list: User[]): User[] {
           passwordHash: hashPassword(ADMIN_PASSWORD),
           isAdmin: true,
           // guarantee the three languages remain available to admin
-          preferredLangs: u.preferredLangs?.length ? u.preferredLangs : ["en", "ja", "ko"],
+          preferredLangs: u.preferredLangs?.length ? u.preferredLangs : ALL_LANG_CODES,
         }
       : u
   );
@@ -69,7 +70,7 @@ function makeGuest(): User {
     email: GUEST_EMAIL,
     passwordHash: hashPassword(GUEST_PASSWORD),
     avatar: "🦊",
-    preferredLangs: ["en", "ja", "ko"],
+    preferredLangs: ALL_LANG_CODES,
     goal: "体验探索",
     createdAt: Date.now(),
   };
@@ -85,7 +86,7 @@ function ensureGuest(list: User[]): User[] {
       ? {
           ...u,
           passwordHash: hashPassword(GUEST_PASSWORD),
-          preferredLangs: u.preferredLangs?.length ? u.preferredLangs : ["en", "ja", "ko"],
+          preferredLangs: u.preferredLangs?.length ? u.preferredLangs : ALL_LANG_CODES,
         }
       : u
   );

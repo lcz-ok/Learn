@@ -42,9 +42,9 @@
     }
   },
   "_docs_domains": {
-    "note": "生产部署后在 Vercel 面板 → Domains 添加 https://lczl.de5.net，并按提示把域名的 CNAME 指向 cname.vercel-dns.com",
+    "note": "生产部署后在 Vercel 面板 → Domains 添加 https://lczl.bbroot.com，并按提示把域名的 CNAME 指向 cname.vercel-dns.com",
     "vercel_domains_to_add": [
-      "lczl.de5.net"
+      "lczl.bbroot.com"
     ],
     "fallback_urls": [
       "https://linguaverse-lcz.vercel.app",

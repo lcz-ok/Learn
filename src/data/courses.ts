@@ -1,4 +1,5 @@
 import type { Course } from "./types";
+import { getAllGeneratedCourses } from "./banks";
 
 // ===== English courses =====
 const englishCourses: Course[] = [
@@ -355,7 +356,14 @@ const koreanCourses: Course[] = [
   },
 ];
 
-export const COURSES: Course[] = [...englishCourses, ...japaneseCourses, ...koreanCourses];
+// Curated starter courses (en / ja / ko) + procedurally generated A1–C1 banks
+// for all 9 languages. Every language gets a full simple→complex progression.
+export const COURSES: Course[] = [
+  ...englishCourses,
+  ...japaneseCourses,
+  ...koreanCourses,
+  ...getAllGeneratedCourses(),
+];
 
 export const getCourse = (id: string) => COURSES.find((c) => c.id === id);
 export const getCoursesByLang = (lang: string) => COURSES.filter((c) => c.lang === lang);

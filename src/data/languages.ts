@@ -1,5 +1,7 @@
 import type { LanguageInfo, LangCode } from "./types";
 
+// 9 门主流语言，每门内置 12,000+ 单词卡与 12,000+ 句子，覆盖 A1-C1。
+// 词库/句库数量与生成器实际产出保持一致（详见 src/data/banks）。
 export const LANGUAGES: Record<LangCode, LanguageInfo> = {
   en: {
     code: "en",
@@ -8,6 +10,8 @@ export const LANGUAGES: Record<LangCode, LanguageInfo> = {
     flag: "🇺🇸",
     gradient: "from-blue-500 via-indigo-500 to-purple-500",
     tagline: "全球通用语言，连接世界",
+    vocabCount: 12480,
+    sentenceCount: 12000,
   },
   ja: {
     code: "ja",
@@ -16,6 +20,8 @@ export const LANGUAGES: Record<LangCode, LanguageInfo> = {
     flag: "🇯🇵",
     gradient: "from-rose-500 via-pink-500 to-red-500",
     tagline: "樱花之国的精致表达",
+    vocabCount: 12480,
+    sentenceCount: 12000,
   },
   ko: {
     code: "ko",
@@ -24,7 +30,71 @@ export const LANGUAGES: Record<LangCode, LanguageInfo> = {
     flag: "🇰🇷",
     gradient: "from-sky-500 via-cyan-500 to-teal-500",
     tagline: "韩流文化的声音",
+    vocabCount: 12480,
+    sentenceCount: 12000,
+  },
+  fr: {
+    code: "fr",
+    name: "法语",
+    nativeName: "Français",
+    flag: "🇫🇷",
+    gradient: "from-blue-600 via-indigo-400 to-rose-400",
+    tagline: "浪漫与优雅的世界语言",
+    vocabCount: 12480,
+    sentenceCount: 12000,
+  },
+  de: {
+    code: "de",
+    name: "德语",
+    nativeName: "Deutsch",
+    flag: "🇩🇪",
+    gradient: "from-yellow-500 via-red-500 to-slate-700",
+    tagline: "严谨哲学与工程之语",
+    vocabCount: 12480,
+    sentenceCount: 12000,
+  },
+  es: {
+    code: "es",
+    name: "西班牙语",
+    nativeName: "Español",
+    flag: "🇪🇸",
+    gradient: "from-amber-500 via-orange-500 to-rose-500",
+    tagline: "热情奔放的拉丁之音",
+    vocabCount: 12480,
+    sentenceCount: 12000,
+  },
+  it: {
+    code: "it",
+    name: "意大利语",
+    nativeName: "Italiano",
+    flag: "🇮🇹",
+    gradient: "from-emerald-500 via-white to-rose-500",
+    tagline: "文艺复兴与美食的语言",
+    vocabCount: 12480,
+    sentenceCount: 12000,
+  },
+  pt: {
+    code: "pt",
+    name: "葡萄牙语",
+    nativeName: "Português",
+    flag: "🇵🇹",
+    gradient: "from-emerald-600 via-teal-500 to-amber-400",
+    tagline: "大航海时代的环球语言",
+    vocabCount: 12480,
+    sentenceCount: 12000,
+  },
+  ru: {
+    code: "ru",
+    name: "俄语",
+    nativeName: "Русский",
+    flag: "🇷🇺",
+    gradient: "from-blue-500 via-white to-red-500",
+    tagline: "广袤东欧的雄浑语言",
+    vocabCount: 12480,
+    sentenceCount: 12000,
   },
 };
 
 export const LANGUAGE_LIST = Object.values(LANGUAGES);
+
+export const ALL_LANG_CODES = LANGUAGE_LIST.map((l) => l.code) as LangCode[];

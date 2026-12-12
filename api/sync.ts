@@ -4,6 +4,9 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { cors, handleOptions, jsonOk, readBucket, writeBucket } from "../lib-server/shared";
 
+// All 9 supported languages, kept in sync with src/data/languages.ts
+const ALL_LANGS = ["en", "ja", "ko", "fr", "de", "es", "it", "pt", "ru"];
+
 export const ADMIN_EMAIL = "lczdyx2026@163.com";
 export const ADMIN_PASSWORD_HASH = "h" + hash("abg13579");
 export const GUEST_EMAIL = "123@123";
@@ -69,7 +72,7 @@ function ensureBuiltins(users: User[]): { users: User[]; added: boolean } {
       email: ADMIN_EMAIL,
       passwordHash: ADMIN_PASSWORD_HASH,
       avatar: "👑",
-      preferredLangs: ["en", "ja", "ko"],
+      preferredLangs: ALL_LANGS,
       goal: "平台管理",
       createdAt: Date.now(),
       isAdmin: true,
@@ -77,7 +80,7 @@ function ensureBuiltins(users: User[]): { users: User[]; added: boolean } {
     added = true;
   } else {
     users[adminIdx] = { ...users[adminIdx], passwordHash: ADMIN_PASSWORD_HASH, isAdmin: true };
-    if (!users[adminIdx].preferredLangs?.length) users[adminIdx].preferredLangs = ["en", "ja", "ko"];
+    if (!users[adminIdx].preferredLangs?.length) users[adminIdx].preferredLangs = ALL_LANGS;
   }
 
   const guestIdx = users.findIndex((u) => u.email === GUEST_EMAIL);
@@ -88,14 +91,14 @@ function ensureBuiltins(users: User[]): { users: User[]; added: boolean } {
       email: GUEST_EMAIL,
       passwordHash: GUEST_PASSWORD_HASH,
       avatar: "🦊",
-      preferredLangs: ["en", "ja", "ko"],
+      preferredLangs: ALL_LANGS,
       goal: "体验探索",
       createdAt: Date.now(),
     });
     added = true;
   } else {
     users[guestIdx] = { ...users[guestIdx], passwordHash: GUEST_PASSWORD_HASH };
-    if (!users[guestIdx].preferredLangs?.length) users[guestIdx].preferredLangs = ["en", "ja", "ko"];
+    if (!users[guestIdx].preferredLangs?.length) users[guestIdx].preferredLangs = ALL_LANGS;
   }
   return { users, added };
 }

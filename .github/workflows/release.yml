@@ -1,4 +1,4 @@
-name: Build and Release 2.0
+name: Build and Release 3.0
 
 on:
   workflow_dispatch:
@@ -44,12 +44,12 @@ jobs:
           ./gradlew assembleRelease --no-daemon
 
       - name: Rename APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk LinguaVerse-2.0.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk LinguaVerse-3.0.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: android-apk
-          path: LinguaVerse-2.0.apk
+          path: LinguaVerse-3.0.apk
           if-no-files-found: error
 
   desktop-windows:
@@ -115,14 +115,14 @@ jobs:
 
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0
-          name: LinguaVerse 2.0
+          tag_name: v3.0
+          name: LinguaVerse 3.0
           body: |
-            LinguaVerse 2.0 全端发布。
+            LinguaVerse 3.0 全端发布。
 
-            - 手机端：LinguaVerse-2.0.apk
-            - 电脑端：LinguaVerse 2.0.0.exe（Windows 便携版）、AppImage（Linux）
-            - 网页端：https://lczl.de5.net
+            - 手机端：LinguaVerse-3.0.apk
+            - 电脑端：LinguaVerse 3.0.0.exe（Windows 便携版）、AppImage（Linux）
+            - 网页端：https://lczl.bbroot.com
 
             三端共用同一账号体系，注册信息、学习进度与社区内容统一保存在云端，
             任一端登录即可看到同一份数据，管理员可在网页/应用内管理全部用户。

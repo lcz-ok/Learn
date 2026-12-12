@@ -1,5 +1,6 @@
 import type { Course, Lesson, LangCode, UserStats } from "../data/types";
 import { COURSES, getCoursesByLang } from "../data/courses";
+import { ALL_LANG_CODES } from "../data/languages";
 
 export interface RecommendedLesson {
   course: Course;
@@ -71,7 +72,7 @@ export function buildPersonalizedPath(
   let remaining = pool.filter(({ lesson }) => !completedLessonIds.includes(lesson.id));
   if (remaining.length === 0) {
     // preferred language done -> open up to all languages
-    targetLangs = ["en", "ja", "ko"];
+    targetLangs = ALL_LANG_CODES;
     pool = targetLangs.flatMap((l) => getCoursesByLang(l)).flatMap((c) =>
       c.lessons.map((l) => ({ course: c, lesson: l }))
     );

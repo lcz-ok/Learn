@@ -12,6 +12,8 @@ import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 
 const DIST = join(import.meta.dirname, "dist");
 const PORT = process.env.PORT || 5180;
+// All 9 supported languages, kept in sync with src/data/languages.ts
+const ALL_LANGS = ["en", "ja", "ko", "fr", "de", "es", "it", "pt", "ru"];
 const KV_PREFIX = "lv:";
 const DATA_FILE = join(process.env.TMPDIR || "/tmp", "linguaverse-store.json");
 const GITHUB_REPO = process.env.GITHUB_REPOSITORY || "lcz-ok/English";
@@ -132,14 +134,14 @@ function ensureBuiltins(users) {
   let added = false;
   const ai = users.findIndex(u => u.email === ADMIN_EMAIL);
   if (ai === -1) {
-    users.unshift({ id: "admin", name: "管理员", email: ADMIN_EMAIL, passwordHash: ADMIN_PW_HASH, avatar: "👑", preferredLangs: ["en","ja","ko"], goal: "平台管理", createdAt: Date.now(), isAdmin: true });
+    users.unshift({ id: "admin", name: "管理员", email: ADMIN_EMAIL, passwordHash: ADMIN_PW_HASH, avatar: "👑", preferredLangs: ALL_LANGS, goal: "平台管理", createdAt: Date.now(), isAdmin: true });
     added = true;
   } else {
     users[ai] = { ...users[ai], passwordHash: ADMIN_PW_HASH, isAdmin: true };
   }
   const gi = users.findIndex(u => u.email === GUEST_EMAIL);
   if (gi === -1) {
-    users.unshift({ id: "guest", name: "游客体验", email: GUEST_EMAIL, passwordHash: GUEST_PW_HASH, avatar: "🦊", preferredLangs: ["en","ja","ko"], goal: "体验探索", createdAt: Date.now() });
+    users.unshift({ id: "guest", name: "游客体验", email: GUEST_EMAIL, passwordHash: GUEST_PW_HASH, avatar: "🦊", preferredLangs: ALL_LANGS, goal: "体验探索", createdAt: Date.now() });
     added = true;
   } else {
     users[gi] = { ...users[gi], passwordHash: GUEST_PW_HASH };

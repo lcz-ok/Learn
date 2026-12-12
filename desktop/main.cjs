@@ -2,7 +2,7 @@ const { app, BrowserWindow, shell } = require("electron");
 
 // 桌面端与网页、手机端共用同一站点与云端数据，
 // 因此这里直接加载线上应用，确保三端始终是同一份最新版本。
-const APP_URL = process.env.LV_APP_URL || "https://lczl.de5.net/";
+const APP_URL = process.env.LV_APP_URL || "https://lczl.bbroot.com/";
 
 function createWindow() {
   const win = new BrowserWindow({

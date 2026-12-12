@@ -1,5 +1,6 @@
 import type { LangCode } from "../data/types";
 import type { User } from "../context/AppContext";
+import { ALL_LANG_CODES } from "../data/languages";
 
 export type Role = "guest" | "user" | "admin";
 
@@ -64,5 +65,5 @@ export const ROLE_LABELS: Record<Role, string> = {
   admin: "管理员",
 };
 
-// Languages the guest is allowed to peek at
-export const GUEST_LANGS: LangCode[] = ["en", "ja", "ko"];
+// Languages the guest is allowed to peek at (all 9; A1 only)
+export const GUEST_LANGS: LangCode[] = ALL_LANG_CODES;

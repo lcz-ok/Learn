@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import type { SpeakingItem, LangCode } from "../../data/types";
 import { LANGUAGES } from "../../data/languages";
-import { speak, createRecognizer, recognitionAvailable, similarity } from "../../lib/speech";
+import { createRecognizer, recognitionAvailable, similarity } from "../../lib/speech";
+import { useSpeak } from "../../lib/useSpeak";
 
 type Status = "idle" | "listening" | "done";
 
@@ -14,12 +15,15 @@ export function SpeakingModule({ items, lang, onComplete }: { items: SpeakingIte
   const [finished, setFinished] = useState(false);
   const recognizerRef = useRef<any>(null);
   const supported = recognitionAvailable();
+  const { state: speakState, play, stop: stopSpeakingAudio } = useSpeak(lang);
 
   const current = items[index];
   const langInfo = LANGUAGES[lang];
 
   const handleStart = () => {
     if (!supported) return;
+    // 录音前先停掉正在播放的范例，避免麦克风把示范语音也录进去
+    stopSpeakingAudio();
     setStatus("listening");
     setTranscript("");
     setScore(null);
@@ -52,6 +56,7 @@ export function SpeakingModule({ items, lang, onComplete }: { items: SpeakingIte
   };
 
   const handleNext = () => {
+    stopSpeakingAudio();
     if (index + 1 >= items.length) {
       setFinished(true);
       onComplete(passedCount + (score !== null && score >= 70 && status === "done" ? 0 : 0), items.length);
@@ -94,22 +99,27 @@ export function SpeakingModule({ items, lang, onComplete }: { items: SpeakingIte
         <div className="mt-4 inline-block rounded-xl bg-brand-500/10 px-4 py-2 text-sm text-brand-200">💡 {current.tips}</div>
       </div>
 
-      <div className="mb-4 flex justify-center gap-3">
-        <button onClick={() => speak(current.text, lang)} className="btn-soft">
-          🔊 听范例
-        </button>
-        {supported ? (
-          status === "listening" ? (
-            <button onClick={stop} className="btn-ghost border-rose-400/30 text-rose-200">
-              ⏹ 停止录音
-            </button>
+      <div className="mb-4 flex flex-col items-center gap-2">
+        <div className="flex justify-center gap-3">
+          <button onClick={() => play(current.text)} className="btn-soft" disabled={speakState === "playing"}>
+            {speakState === "playing" ? "🔈 正在播放…" : "🔊 听范例"}
+          </button>
+          {supported ? (
+            status === "listening" ? (
+              <button onClick={stop} className="btn-ghost border-rose-400/30 text-rose-200">
+                ⏹ 停止录音
+              </button>
+            ) : (
+              <button onClick={handleStart} disabled={status === "done"} className="btn-primary">
+                🎤 开始跟读
+              </button>
+            )
           ) : (
-            <button onClick={handleStart} disabled={status === "done"} className="btn-primary">
-              🎤 开始跟读
-            </button>
-          )
-        ) : (
-          <span className="chip bg-amber-500/15 text-amber-200">当前浏览器不支持语音识别</span>
+            <span className="chip bg-amber-500/15 text-amber-200">当前浏览器不支持语音识别</span>
+          )}
+        </div>
+        {speakState === "error" && (
+          <p className="text-xs text-amber-300">当前设备无法播放语音，请检查系统语音引擎或网络后重试</p>
         )}
       </div>
 

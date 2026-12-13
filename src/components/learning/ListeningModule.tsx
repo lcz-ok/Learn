@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { ListeningItem, LangCode } from "../../data/types";
 import { LANGUAGES } from "../../data/languages";
-import { speak } from "../../lib/speech";
+import { useSpeak } from "../../lib/useSpeak";
 
 export function ListeningModule({ items, lang, onComplete }: { items: ListeningItem[]; lang: LangCode; onComplete: (correct: number, total: number) => void }) {
   const [index, setIndex] = useState(0);
@@ -10,6 +10,7 @@ export function ListeningModule({ items, lang, onComplete }: { items: ListeningI
   const [correctCount, setCorrectCount] = useState(0);
   const [finished, setFinished] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  const { state: speakState, play } = useSpeak(lang);
 
   const current = items[index];
   const langInfo = LANGUAGES[lang];
@@ -60,10 +61,13 @@ export function ListeningModule({ items, lang, onComplete }: { items: ListeningI
         <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-accent-500 text-3xl shadow-glow">
           🎧
         </div>
-        <button onClick={() => speak(current.transcript, lang)} className="btn-primary">
-          ▶ 播放音频
+        <button onClick={() => play(current.transcript)} className="btn-primary" disabled={speakState === "playing"}>
+          {speakState === "playing" ? "🔈 正在播放…" : "▶ 播放音频"}
         </button>
         <p className="mt-3 text-xs text-slate-500">点击播放，可多次重复聆听</p>
+        {speakState === "error" && (
+          <p className="mt-2 text-xs text-amber-300">当前设备无法播放语音，请检查系统语音引擎或网络后重试</p>
+        )}
       </div>
 
       {/* Transcript toggle */}

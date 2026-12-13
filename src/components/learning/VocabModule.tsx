@@ -1,13 +1,14 @@
 import { useState } from "react";
 import type { VocabItem, LangCode } from "../../data/types";
 import { LANGUAGES } from "../../data/languages";
-import { speak } from "../../lib/speech";
+import { useSpeak } from "../../lib/useSpeak";
 
 export function VocabModule({ items, lang, onComplete }: { items: VocabItem[]; lang: LangCode; onComplete: (correct: number, total: number) => void }) {
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [knownCount, setKnownCount] = useState(0);
   const [finished, setFinished] = useState(false);
+  const { state: speakState, play } = useSpeak(lang);
 
   const current = items[index];
   const langInfo = LANGUAGES[lang];
@@ -67,10 +68,13 @@ export function VocabModule({ items, lang, onComplete }: { items: VocabItem[]; l
         </div>
       </div>
 
-      <div className="mb-4 flex justify-center">
-        <button onClick={() => speak(current.word, lang)} className="btn-soft">
-          🔊 听发音
+      <div className="mb-4 flex flex-col items-center gap-2">
+        <button onClick={() => play(current.word)} className="btn-soft" disabled={speakState === "playing"}>
+          {speakState === "playing" ? "🔈 正在播放…" : "🔊 听发音"}
         </button>
+        {speakState === "error" && (
+          <p className="text-xs text-amber-300">当前设备无法播放语音，请检查系统语音引擎或网络后重试</p>
+        )}
       </div>
 
       <div className="grid grid-cols-2 gap-3">

@@ -21,7 +21,7 @@ function GuestBanner({ onUse }: { onUse?: (email: string, password: string) => v
           <div className="font-mono font-semibold">123456</div>
         </div>
       </div>
-      <p className="mt-2 text-xs text-slate-400">游客可浏览 A1 入门课程，发帖、个性化路径等需注册账号解锁。</p>
+      <p className="mt-2 text-xs text-slate-400">游客可浏览 A1 小学课程，发帖、个性化路径等需注册账号解锁。</p>
       {onUse && (
         <button
           type="button"

@@ -22,13 +22,13 @@ export function Courses() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-black sm:text-3xl">课程库</h1>
-        <p className="mt-1 text-slate-400">分级课程体系，从入门到精通，循序渐进</p>
+        <p className="mt-1 text-slate-400">分级课程体系，从小学到大学、高级交流，循序渐进</p>
       </div>
 
       {/* Guest banner */}
       {role === "guest" && (
         <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
-          🦊 游客模式：仅 A1 入门课程可学习，A2 及以上需<Link to="/register" className="font-bold underline">注册账号</Link>解锁。
+          🦊 游客模式：仅 A1 小学课程可学习，A2 及以上需<Link to="/register" className="font-bold underline">注册账号</Link>解锁。
         </div>
       )}
 
@@ -109,12 +109,12 @@ export function Courses() {
 
       {/* Levels legend */}
       <div className="card p-5">
-        <div className="mb-3 text-sm font-bold">CEFR 分级体系说明</div>
+        <div className="mb-3 text-sm font-bold">难度分级说明（小学 → 高级交流）</div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           {LEVELS.map((lv, i) => (
             <div key={lv} className="rounded-lg border border-white/10 bg-white/[0.03] p-3 text-center">
               <div className="text-lg font-black text-brand-300">{lv}</div>
-              <div className="text-xs text-slate-400">{["入门", "初级", "中级", "中高级", "高级"][i]}</div>
+              <div className="text-xs text-slate-400">{["小学", "初中", "高中", "大学", "高级交流"][i]}</div>
             </div>
           ))}
         </div>

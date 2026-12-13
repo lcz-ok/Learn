@@ -6,11 +6,11 @@ export type Level = "A1" | "A2" | "B1" | "B2" | "C1";
 export const LEVELS: Level[] = ["A1", "A2", "B1", "B2", "C1"];
 
 export const LEVEL_NAMES: Record<Level, string> = {
-  A1: "入门",
-  A2: "初级",
-  B1: "中级",
-  B2: "中高级",
-  C1: "高级",
+  A1: "小学",
+  A2: "初中",
+  B1: "高中",
+  B2: "大学",
+  C1: "高级交流",
 };
 
 // A slot lexicon entry: target-language word + Chinese meaning + pronunciation.

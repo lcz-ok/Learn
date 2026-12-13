@@ -23,7 +23,7 @@ export function Home() {
         <div className="mx-auto max-w-6xl px-4 pb-20 pt-16 text-center sm:pt-24">
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-xs font-semibold text-brand-200">
             <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
-            LinguaVerse 4.0 · 九大语言 · 每门 12,000+ 单词与句子
+            LinguaVerse 5.0 · 九大语言 · 小学到高级交流五级课程
           </div>
           <h1 className="text-4xl font-black leading-tight tracking-tight sm:text-6xl">
             打开世界的钥匙
@@ -34,7 +34,7 @@ export function Home() {
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-base text-slate-300 sm:text-lg">
             英语、日语、韩语、法语、德语、西班牙语、意大利语、葡萄牙语、俄语九种语言一站式学习。
-            每种语言 12,000+ 单词、12,000+ 句子，A1 到 C1 分级课程，
+            每种语言 12,000+ 单词、12,000+ 句子，小学、初中、高中、大学、高级交流五级课程，
             词汇 / 语法 / 口语 / 听力四大练习从简单到复杂全覆盖，三端数据实时同步。
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -125,7 +125,7 @@ export function Home() {
 }
 
 const FEATURES = [
-  { icon: "🎓", title: "分级课程体系", desc: "A1 到 C1 完整分级，从零基础到流利表达，循序渐进。" },
+  { icon: "🎓", title: "分级课程体系", desc: "小学到大学、高级交流完整分级，从零基础到流利表达，循序渐进。" },
   { icon: "🎯", title: "个性化学习路径", desc: "根据你的进度与弱项，智能推荐最适合的下一步。" },
   { icon: "📈", title: "进度实时追踪", desc: "XP、连续学习天数、完成率，可视化你的成长轨迹。" },
   { icon: "🗣️", title: "口语跟读训练", desc: "语音识别即时反馈，让发音像母语者一样自然。" },

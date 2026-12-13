@@ -23,7 +23,7 @@ export function LearningPathPage() {
           <div className="relative">
             <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-amber-500/30 to-rose-500/20 text-3xl">🔒</div>
             <h1 className="mt-4 text-2xl font-black">个性化路径已锁定</h1>
-            <p className="mt-2 text-sm text-slate-400">游客账号仅可浏览 A1 入门课程。注册一个免费账号，即可解锁智能推荐学习计划、社区发帖、完整课程体系等全部能力。</p>
+            <p className="mt-2 text-sm text-slate-400">游客账号仅可浏览 A1 小学课程。注册一个免费账号，即可解锁智能推荐学习计划、社区发帖、完整课程体系等全部能力。</p>
             <div className="mt-6 flex flex-col gap-2">
               <Link to="/register" className="btn-primary w-full py-3">免费注册解锁</Link>
               <Link to="/app/courses" className="btn-ghost w-full py-3">先去看看 A1 课程</Link>

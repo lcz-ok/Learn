@@ -48,10 +48,8 @@ jobs:
       - name: SPA fallback for deep links
         run: cp dist/index.html dist/404.html
 
-      # 新域名 lczl.bbroot.com 需先在 Dnshe 添加 CNAME（lczl -> lcz-ok.github.io），
-      # 并在 GitHub Pages 设置中切换自定义域名后再改这里，避免站点不可访问。
       - name: Custom domain
-        run: echo "lczl.de5.net" > dist/CNAME
+        run: echo "lczl.bbroot.com" > dist/CNAME
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

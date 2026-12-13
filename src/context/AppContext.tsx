@@ -5,7 +5,8 @@ import { ACHIEVEMENTS } from "../data/achievements";
 import { ALL_LANG_CODES } from "../data/languages";
 import { COURSES } from "../data/courses";
 import { load, save, remove, STORAGE_KEYS, hashPassword, uid, setCloudSyncReady } from "../lib/storage";
-import { cloudPullAll } from "../lib/cloudApi";
+import { cloudLogin, cloudRegister, cloudPullAll, clearCloudCredentials, loadCloudCredentials, setCloudCredentials } from "../lib/cloudApi";
+import type { CloudCredentials } from "../lib/cloudApi";
 import { buildPersonalizedPath } from "../lib/recommend";
 import type { LearningPath } from "../lib/recommend";
 
@@ -121,8 +122,8 @@ interface AppContextValue {
   users: User[];
   progress: Progress | null;
   allProgress: Record<string, Progress>;
-  register: (data: RegisterData & { preferredLangs: LangCode[]; goal: string }) => { ok: boolean; error?: string };
-  login: (email: string, password: string, remember?: boolean) => { ok: boolean; error?: string };
+  register: (data: RegisterData & { preferredLangs: LangCode[]; goal: string }) => Promise<{ ok: boolean; error?: string }>;
+  login: (email: string, password: string, remember?: boolean) => Promise<{ ok: boolean; error?: string }>;
   logout: () => void;
   updateUser: (patch: Partial<User>) => void;
   deleteAccount: () => { ok: boolean; error?: string };
@@ -201,14 +202,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return existing;
   });
 
+  // 云端凭据（登录后写入，刷新页面后自动恢复）
+  const [sessionAuth, setSessionAuth] = useState<CloudCredentials | null>(() => loadCloudCredentials());
+
   // persist
   useEffect(() => save(STORAGE_KEYS.users, users), [users]);
   useEffect(() => save(STORAGE_KEYS.currentUser, userId), [userId]);
   useEffect(() => save(STORAGE_KEYS.progress, allProgress), [allProgress]);
 
-  // localStorage 先渲染；首次云端拉取成功后才允许上传，避免新设备的
-  // 空数据覆盖云端。之后每 30 秒同步一次，手机与网站使用同一数据源。
+  // localStorage 先渲染；登录后才允许云端同步，避免匿名拉取他人的账号数据。
+  // 普通用户只拿自己的用户+进度，管理员拿到全量快照。每 30 秒同步一次。
   useEffect(() => {
+    if (!sessionAuth) {
+      setCloudSyncReady(false);
+      return;
+    }
     let cancelled = false;
     let syncing = false;
 
@@ -223,30 +231,42 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      const cloudUsers = Array.isArray(remote.users) ? remote.users : [];
-      const cloudProgress = remote.progress && typeof remote.progress === "object" ? remote.progress : {};
+      // 账号被管理员封禁：立即退出，并清除云端凭据
+      if (remote.me.banned) {
+        clearCloudCredentials();
+        setSessionAuth(null);
+        setUserId(null);
+        remove(STORAGE_KEYS.currentUser);
+        remove(STORAGE_KEYS.remember);
+        return;
+      }
 
-      setUsers((prevLocal) => {
-        const byEmail = new Map<string, User>();
-        for (const u of prevLocal) byEmail.set(u.email.toLowerCase(), u);
-        for (const u of cloudUsers) {
-          if (!u || !u.email) continue;
-          byEmail.set(u.email.toLowerCase(), u as User);
-        }
-        const merged = ensureBuiltinAccounts(Array.from(byEmail.values()));
-        return JSON.stringify(merged) === JSON.stringify(prevLocal) ? prevLocal : merged;
-      });
-
-      setAllProgress((prevLocal) => {
-        const next: Record<string, Progress> = { ...prevLocal };
-        for (const [uidKey, p] of Object.entries(cloudProgress)) {
-          if (!p) continue;
-          next[uidKey] = { ...(prevLocal[uidKey] ?? emptyProgress(uidKey)), ...(p as Progress) };
-        }
-        if (!next["admin"]) next["admin"] = emptyProgress("admin");
-        if (!next["guest"]) next["guest"] = emptyProgress("guest");
-        return JSON.stringify(next) === JSON.stringify(prevLocal) ? prevLocal : next;
-      });
+      const remoteUsers = remote.users;
+      const remoteAllProgress = remote.progress;
+      if (remoteUsers && remoteAllProgress) {
+        // 管理员：服务端快照为准
+        const nextUsers = ensureBuiltinAccounts(remoteUsers);
+        setUsers((prev) => (JSON.stringify(prev) === JSON.stringify(nextUsers) ? prev : nextUsers));
+        const nextProgress: Record<string, Progress> = { ...remoteAllProgress };
+        if (!nextProgress["admin"]) nextProgress["admin"] = emptyProgress("admin");
+        if (!nextProgress["guest"]) nextProgress["guest"] = emptyProgress("guest");
+        setAllProgress((prev) => (JSON.stringify(prev) === JSON.stringify(nextProgress) ? prev : nextProgress));
+      } else {
+        // 普通用户：只合并自己的记录
+        const remoteUser = remote.me;
+        const remoteProgress = remote.myProgress;
+        setUsers((prev) => {
+          const next = ensureBuiltinAccounts([...prev.filter((u) => u.id !== remoteUser.id), remoteUser]);
+          return JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
+        });
+        setAllProgress((prev) => {
+          const next = {
+            ...prev,
+            [remoteUser.id]: { ...(prev[remoteUser.id] ?? emptyProgress(remoteUser.id)), ...remoteProgress },
+          };
+          return JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
+        });
+      }
 
       setCloudSyncReady(true);
     };
@@ -258,12 +278,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       window.clearInterval(timer);
       setCloudSyncReady(false);
     };
-  }, []);
+  }, [sessionAuth]);
 
   const user = useMemo(() => users.find((u) => u.id === userId) ?? null, [users, userId]);
   const progress = useMemo(() => (userId ? allProgress[userId] ?? null : null), [allProgress, userId]);
 
-  const register: AppContextValue["register"] = (data) => {
+  const register: AppContextValue["register"] = async (data) => {
     const email = data.email.trim().toLowerCase();
     if (!email || !data.password || !data.name.trim()) {
       return { ok: false, error: "请完整填写信息" };
@@ -271,31 +291,79 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (users.some((u) => u.email === email)) {
       return { ok: false, error: "该邮箱已注册" };
     }
-    const newUser: User = {
-      id: uid("u"),
+
+    // 账号必须在云端创建，否则换设备后无法登录；服务器不可用时退回本地注册。
+    const res = await cloudRegister({
       name: data.name.trim(),
       email,
-      passwordHash: hashPassword(data.password),
-      avatar: AVATARS[users.length % AVATARS.length],
-      preferredLangs: data.preferredLangs.length ? data.preferredLangs : ["en"],
-      goal: data.goal || "日常交流",
-      createdAt: Date.now(),
-    };
-    setUsers((prev) => [...prev, newUser]);
-    const np = emptyProgress(newUser.id);
-    setAllProgress((prev) => ({ ...prev, [newUser.id]: np }));
+      password: data.password,
+      preferredLangs: data.preferredLangs,
+      goal: data.goal,
+    });
+
+    let newUser: User;
+    let newProgress: Progress;
+    if (res.ok && res.session) {
+      newUser = res.session.me;
+      newProgress = res.session.myProgress;
+      setUsers((prev) => ensureBuiltinAccounts([...prev.filter((u) => u.id !== newUser.id), newUser]));
+    } else {
+      if (!res.offline) return { ok: false, error: res.error ?? "注册失败" };
+      newUser = {
+        id: uid("u"),
+        name: data.name.trim(),
+        email,
+        passwordHash: hashPassword(data.password),
+        avatar: AVATARS[users.length % AVATARS.length],
+        preferredLangs: data.preferredLangs.length ? data.preferredLangs : ["en"],
+        goal: data.goal || "日常交流",
+        createdAt: Date.now(),
+      };
+      newProgress = emptyProgress(newUser.id);
+      setUsers((prev) => [...prev, newUser]);
+    }
+
+    setAllProgress((prev) => ({ ...prev, [newUser.id]: newProgress }));
+    const creds = { email, auth: hashPassword(data.password) };
+    setCloudCredentials(creds);
+    setSessionAuth(creds);
     setUserId(newUser.id);
     return { ok: true };
   };
 
-  const login: AppContextValue["login"] = (email, password, remember = false) => {
-    const found = users.find((u) => u.email === email.trim().toLowerCase());
-    if (!found) return { ok: false, error: "用户不存在" };
-    if (found.passwordHash !== hashPassword(password)) return { ok: false, error: "密码错误" };
-    if (found.banned) return { ok: false, error: "该账号已被封禁，请联系管理员" };
-    setUserId(found.id);
+  const login: AppContextValue["login"] = async (email, password, remember = false) => {
+    const normalized = email.trim().toLowerCase();
+    const local = users.find((u) => u.email === normalized);
+    let target: User | null = null;
+
+    if (local && local.passwordHash === hashPassword(password)) {
+      if (local.banned) return { ok: false, error: "该账号已被封禁，请联系管理员" };
+      target = local;
+    } else {
+      // 本机没有该账号（新设备）或本地记录过期时，交给服务器验证
+      const res = await cloudLogin(normalized, password);
+      if (!res.ok || !res.session) {
+        if (local) return { ok: false, error: "密码错误" };
+        return { ok: false, error: res.offline ? "用户不存在或网络不可用" : res.error ?? "登录失败" };
+      }
+      const session = res.session;
+      target = session.me;
+      setUsers((prev) => ensureBuiltinAccounts(session.users ?? [...prev.filter((u) => u.id !== session.me.id), session.me]));
+      setAllProgress((prev) =>
+        session.users && session.progress
+          ? session.progress
+          : { ...prev, [session.me.id]: { ...(prev[session.me.id] ?? emptyProgress(session.me.id)), ...session.myProgress } }
+      );
+    }
+
+    if (!target) return { ok: false, error: "登录失败" };
+    const signedIn = target;
+    const creds = { email: signedIn.email, auth: hashPassword(password) };
+    setCloudCredentials(creds);
+    setSessionAuth(creds);
+    setUserId(signedIn.id);
     if (remember) {
-      save(STORAGE_KEYS.remember, { userId: found.id, expiresAt: Date.now() + REMEMBER_MS });
+      save(STORAGE_KEYS.remember, { userId: signedIn.id, expiresAt: Date.now() + REMEMBER_MS });
     } else {
       remove(STORAGE_KEYS.remember);
     }
@@ -304,6 +372,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const logout = () => {
     setUserId(null);
+    clearCloudCredentials();
+    setSessionAuth(null);
     remove(STORAGE_KEYS.currentUser);
     remove(STORAGE_KEYS.remember);
   };

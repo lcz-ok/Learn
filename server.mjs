@@ -119,16 +119,19 @@ function json(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
-// ---------- Built-in accounts ----------
+// ---------- Built-in accounts & auth ----------
+const AVATARS = ["🐱", "🐼", "🦊", "🐧", "🦉", "🐰", "🐯", "🦁", "🐨", "🐸", "🐻", "🐹", "🦄", "🐲", "🦋"];
+
 function hash(pw) {
   let h = 0;
   for (let i = 0; i < pw.length; i++) { h = (h << 5) - h + pw.charCodeAt(i); h |= 0; }
   return h;
 }
+function hashPassword(pw) { return "h" + hash(pw); }
 const ADMIN_EMAIL = "lczdyx2026@163.com";
-const ADMIN_PW_HASH = "h" + hash("abg13579");
+const ADMIN_PW_HASH = hashPassword("abg13579");
 const GUEST_EMAIL = "123@123";
-const GUEST_PW_HASH = "h" + hash("123456");
+const GUEST_PW_HASH = hashPassword("123456");
 
 function ensureBuiltins(users) {
   let added = false;
@@ -138,6 +141,7 @@ function ensureBuiltins(users) {
     added = true;
   } else {
     users[ai] = { ...users[ai], passwordHash: ADMIN_PW_HASH, isAdmin: true };
+    if (!users[ai].preferredLangs?.length) users[ai].preferredLangs = ALL_LANGS;
   }
   const gi = users.findIndex(u => u.email === GUEST_EMAIL);
   if (gi === -1) {
@@ -145,6 +149,7 @@ function ensureBuiltins(users) {
     added = true;
   } else {
     users[gi] = { ...users[gi], passwordHash: GUEST_PW_HASH };
+    if (!users[gi].preferredLangs?.length) users[gi].preferredLangs = ALL_LANGS;
   }
   return { users, added };
 }
@@ -153,39 +158,178 @@ function emptyProgress(uid) {
   return { userId: uid, completedLessons: [], xp: 0, streak: 0, lastStudyDate: null, daysActive: [], wordsLearned: 0, perfectScores: 0, unlockedAchievements: [], dailyXp: {} };
 }
 
+function verifyUser(users, email, passwordHash) {
+  const normalized = email.trim().toLowerCase();
+  const found = users.find(u => u.email.toLowerCase() === normalized);
+  if (!found || found.passwordHash !== passwordHash) return null;
+  return found;
+}
+
+// A regular user may only edit their own profile — never role or ban flags.
+function mergeProfile(existing, incoming) {
+  if (!incoming || typeof incoming !== "object") return existing;
+  const langs = Array.isArray(incoming.preferredLangs)
+    ? incoming.preferredLangs.filter(l => typeof l === "string" && ALL_LANGS.includes(l))
+    : existing.preferredLangs;
+  return {
+    ...existing,
+    name: typeof incoming.name === "string" && incoming.name.trim() ? incoming.name.trim() : existing.name,
+    avatar: typeof incoming.avatar === "string" && incoming.avatar ? incoming.avatar : existing.avatar,
+    goal: typeof incoming.goal === "string" && incoming.goal ? incoming.goal : existing.goal,
+    preferredLangs: langs,
+  };
+}
+
+function readCredentials(req, body) {
+  const query = new URL(req.url, "http://localhost").searchParams;
+  const email = String(body.email ?? query.get("email") ?? "").trim().toLowerCase();
+  const password = typeof body.password === "string" ? body.password : query.get("password") || "";
+  const auth = typeof body.auth === "string" ? body.auth : query.get("auth") || "";
+  const hashValue = password ? hashPassword(password) : auth;
+  if (!email || !hashValue) return null;
+  return { email, hash: hashValue };
+}
+
+// Seeds built-ins and returns whether the snapshot changed.
+function seedStore(data) {
+  const users = Array.isArray(data[KV_PREFIX + "users"]) ? data[KV_PREFIX + "users"] : [];
+  const progress = data[KV_PREFIX + "progress"] && typeof data[KV_PREFIX + "progress"] === "object" ? data[KV_PREFIX + "progress"] : {};
+  const { users: finalUsers, added } = ensureBuiltins(users);
+  let changed = added;
+  data[KV_PREFIX + "users"] = finalUsers;
+  data[KV_PREFIX + "progress"] = progress;
+  if (!progress["admin"]) { progress["admin"] = emptyProgress("admin"); changed = true; }
+  if (!progress["guest"]) { progress["guest"] = emptyProgress("guest"); changed = true; }
+  return changed;
+}
+
 // ---------- API handlers ----------
-async function handleSync(res) {
-  const values = await mutateStore((data) => {
-    const users = data[KV_PREFIX + "users"] || [];
-    const progress = data[KV_PREFIX + "progress"] || {};
-    const { users: finalUsers, added } = ensureBuiltins(users);
-    let changed = added;
-    data[KV_PREFIX + "users"] = finalUsers;
-    data[KV_PREFIX + "progress"] = progress;
-    if (!progress["admin"]) { progress["admin"] = emptyProgress("admin"); changed = true; }
-    if (!progress["guest"]) { progress["guest"] = emptyProgress("guest"); changed = true; }
-    return changed;
-  });
-  json(res, 200, { ok: true, data: { users: values[KV_PREFIX + "users"], progress: values[KV_PREFIX + "progress"], builtin: { admin: { email: ADMIN_EMAIL }, guest: { email: GUEST_EMAIL } } } });
+// Login / register / pull. Only POST is accepted: anonymous GETs must never
+// receive the user table (which contains password hashes).
+async function handleSync(req, res) {
+  if (req.method !== "POST") {
+    return json(res, 401, { ok: false, error: "authentication required" });
+  }
+  const body = await readBody(req);
+  const action = body.action === "register" ? "register" : "login";
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  if (!email) return json(res, 400, { ok: false, error: "请填写邮箱" });
+
+  const values = await mutateStore(seedStore);
+  const users = Array.isArray(values[KV_PREFIX + "users"]) ? values[KV_PREFIX + "users"] : [];
+  const progress = values[KV_PREFIX + "progress"] && typeof values[KV_PREFIX + "progress"] === "object" ? values[KV_PREFIX + "progress"] : {};
+
+  if (action === "register") {
+    const password = typeof body.password === "string" ? body.password : "";
+    const name = typeof body.name === "string" ? body.name.trim() : "";
+    if (!name || !password) return json(res, 400, { ok: false, error: "请完整填写信息" });
+    if (password.length < 6) return json(res, 400, { ok: false, error: "密码至少 6 位" });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(res, 400, { ok: false, error: "邮箱格式不正确" });
+    if (users.some(u => u.email.toLowerCase() === email)) return json(res, 409, { ok: false, error: "该邮箱已注册" });
+
+    const langs = Array.isArray(body.preferredLangs) ? body.preferredLangs.filter(l => typeof l === "string" && ALL_LANGS.includes(l)) : [];
+    const newUser = {
+      id: `u-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+      name,
+      email,
+      passwordHash: hashPassword(password),
+      avatar: AVATARS[users.length % AVATARS.length],
+      preferredLangs: langs.length ? langs : ["en"],
+      goal: typeof body.goal === "string" && body.goal ? body.goal : "日常交流",
+      createdAt: Date.now(),
+    };
+    const newProgress = emptyProgress(newUser.id);
+    await mutateStore((data) => {
+      const list = Array.isArray(data[KV_PREFIX + "users"]) ? data[KV_PREFIX + "users"] : [];
+      list.push(newUser);
+      data[KV_PREFIX + "users"] = list;
+      const all = data[KV_PREFIX + "progress"] && typeof data[KV_PREFIX + "progress"] === "object" ? data[KV_PREFIX + "progress"] : {};
+      all[newUser.id] = newProgress;
+      data[KV_PREFIX + "progress"] = all;
+      return true;
+    });
+    return json(res, 200, { ok: true, data: { me: newUser, myProgress: newProgress } });
+  }
+
+  const authHash = typeof body.password === "string" && body.password
+    ? hashPassword(body.password)
+    : typeof body.auth === "string"
+      ? body.auth
+      : "";
+  if (!authHash) return json(res, 400, { ok: false, error: "缺少登录凭据" });
+  const me = verifyUser(users, email, authHash);
+  if (!me) return json(res, 401, { ok: false, error: "邮箱或密码错误" });
+  if (me.banned) return json(res, 403, { ok: false, error: "该账号已被封禁，请联系管理员" });
+
+  const myProgress = progress[me.id] || emptyProgress(me.id);
+  const data = me.isAdmin ? { me, myProgress, users, progress, admin: true } : { me, myProgress };
+  return json(res, 200, { ok: true, data });
 }
 
 async function handleStore(req, res) {
+  const body = req.method === "POST" ? await readBody(req) : {};
+  const cred = readCredentials(req, body);
+  if (!cred) return json(res, 401, { ok: false, error: "authentication required" });
+
+  const values = await mutateStore(seedStore);
+  const users = Array.isArray(values[KV_PREFIX + "users"]) ? values[KV_PREFIX + "users"] : [];
+  const me = verifyUser(users, cred.email, cred.hash);
+  if (!me) return json(res, 401, { ok: false, error: "invalid credentials" });
+  if (me.banned) return json(res, 403, { ok: false, error: "account banned" });
+
   if (req.method === "GET") {
     const url = new URL(req.url, "http://localhost");
     const key = url.searchParams.get("key") || "";
     if (!key) return json(res, 400, { ok: false, error: "missing key" });
-    const snapshot = await readStore();
-    return json(res, 200, { ok: true, data: { key, value: snapshot.values[KV_PREFIX + key] ?? null } });
+    if ((key === "users" || key === "progress") && !me.isAdmin) {
+      return json(res, 403, { ok: false, error: "forbidden" });
+    }
+    return json(res, 200, { ok: true, data: { key, value: values[KV_PREFIX + key] ?? null } });
   }
+
   if (req.method === "POST") {
-    const body = await readBody(req);
-    if (!body.key) return json(res, 400, { ok: false, error: "missing key" });
+    const { key, value } = body;
+    if (!key) return json(res, 400, { ok: false, error: "missing key" });
+
+    if (key === "users") {
+      await mutateStore((data) => {
+        const stored = Array.isArray(data[KV_PREFIX + "users"]) ? data[KV_PREFIX + "users"] : [];
+        if (me.isAdmin) {
+          if (!Array.isArray(value)) return false;
+          const cleaned = value.filter(u => u && typeof u === "object" && typeof u.id === "string" && typeof u.email === "string");
+          data[KV_PREFIX + "users"] = ensureBuiltins(cleaned).users;
+        } else {
+          const incoming = Array.isArray(value) ? value.find(u => u && u.id === me.id) : value;
+          data[KV_PREFIX + "users"] = stored.map(u => (u.id === me.id ? mergeProfile(u, incoming) : u));
+        }
+        return true;
+      });
+      return json(res, 200, { ok: true, data: { key, saved: true } });
+    }
+
+    if (key === "progress") {
+      await mutateStore((data) => {
+        const stored = data[KV_PREFIX + "progress"] && typeof data[KV_PREFIX + "progress"] === "object" ? data[KV_PREFIX + "progress"] : {};
+        if (me.isAdmin) {
+          data[KV_PREFIX + "progress"] = value && typeof value === "object" ? value : {};
+        } else {
+          const mine = value && typeof value === "object" ? value[me.id] : null;
+          if (mine) stored[me.id] = mine;
+          data[KV_PREFIX + "progress"] = stored;
+        }
+        return true;
+      });
+      return json(res, 200, { ok: true, data: { key, saved: true } });
+    }
+
+    // Other buckets (community posts, etc.) only require a valid login.
     await mutateStore((data) => {
-      data[KV_PREFIX + body.key] = body.value ?? null;
+      data[KV_PREFIX + key] = value ?? null;
       return true;
     });
-    return json(res, 200, { ok: true, data: { key: body.key, saved: true } });
+    return json(res, 200, { ok: true, data: { key, saved: true } });
   }
+
   json(res, 405, { ok: false, error: "method not allowed" });
 }
 
@@ -262,7 +406,7 @@ const server = http.createServer(async (req, res) => {
     // API routes
     if (path === "/api/sync") {
       if (req.method === "OPTIONS") { setCORS(res); res.writeHead(204); res.end(); return; }
-      return await handleSync(res);
+      return await handleSync(req, res);
     }
     if (path === "/api/store") {
       if (req.method === "OPTIONS") { setCORS(res); res.writeHead(204); res.end(); return; }

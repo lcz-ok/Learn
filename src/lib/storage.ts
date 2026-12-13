@@ -13,6 +13,7 @@ export const STORAGE_KEYS = {
   progress: "lv.progress",
   posts: "lv.posts",
   remember: "lv.remember",
+  cloudAuth: "lv.cloudAuth",
 } as const;
 
 // Map a localStorage key (e.g. "lv.users") → the canonical cloud-store key.
@@ -66,7 +67,7 @@ export async function syncFromCloud<T>(_key: string): Promise<T | null> {
 }
 
 // Simple hash (NOT secure - demo only) to avoid storing raw passwords.
-// Kept byte-for-byte identical with api/sync.ts so hashes match server-side.
+// Kept byte-for-byte identical with lib-server/auth.ts so hashes match server-side.
 export function hashPassword(pw: string): string {
   let h = 0;
   for (let i = 0; i < pw.length; i++) {

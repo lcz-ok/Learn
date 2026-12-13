@@ -85,10 +85,10 @@ export function Login() {
   const [remember, setRemember] = useState(false);
   const [error, setError] = useState("");
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    const res = login(email, password, remember);
+    const res = await login(email, password, remember);
     if (!res.ok) {
       setError(res.error ?? "登录失败");
       return;
@@ -139,14 +139,14 @@ export function Register() {
     setLangs((prev) => (prev.includes(code) ? prev.filter((l) => l !== code) : [...prev, code]));
   };
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     if (password.length < 6) {
       setError("密码至少 6 位");
       return;
     }
-    const res = register({ name, email, password, preferredLangs: langs, goal });
+    const res = await register({ name, email, password, preferredLangs: langs, goal });
     if (!res.ok) {
       setError(res.error ?? "注册失败");
       return;

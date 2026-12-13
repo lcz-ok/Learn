@@ -107,6 +107,8 @@ export async function cloudLogin(email: string, password: string): Promise<Cloud
     body: JSON.stringify({ action: "login", email, password }),
   });
   if (res.ok && res.data?.me) return { ok: true, session: res.data };
+  // An older API deployment returns the legacy payload without `me`.
+  if (res.ok) return { ok: false, error: "云端服务正在更新，请稍后重试", offline: true };
   return { ok: false, error: res.error ?? "登录失败", offline: res.status === 0 };
 }
 
@@ -123,6 +125,7 @@ export async function cloudRegister(data: {
     body: JSON.stringify({ action: "register", ...data }),
   });
   if (res.ok && res.data?.me) return { ok: true, session: res.data };
+  if (res.ok) return { ok: false, error: "云端服务正在更新，请稍后重试", offline: true };
   return { ok: false, error: res.error ?? "注册失败", offline: res.status === 0 };
 }
 

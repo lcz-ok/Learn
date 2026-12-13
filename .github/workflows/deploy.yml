@@ -66,3 +66,10 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Submit URL to IndexNow (Bing / Yandex / Naver)
+        run: |
+          KEY="077d8e6127d33d3c855336ab77f21b0c"
+          curl -sS -X POST "https://api.indexnow.org/indexnow" \
+            -H "Content-Type: application/json; charset=utf-8" \
+            -d "{\"host\":\"lczl.bbroot.com\",\"key\":\"$KEY\",\"keyLocation\":\"https://lczl.bbroot.com/$KEY.txt\",\"urlList\":[\"https://lczl.bbroot.com/\"]}" || true

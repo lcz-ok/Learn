@@ -1,32 +1,29 @@
-# React + TypeScript + Vite
+# LinguaVerse · 沉浸式多语种学习平台
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+在线访问：<https://lczl.bbroot.com>
 
-Currently, two official plugins are available:
+免费学习英语、日语、韩语、法语、德语、西班牙语、意大利语、葡萄牙语、俄语。
+每门语言内置 12,000+ 单词与 12,000+ 句子，难度分为 **小学 → 初中 → 高中 → 大学 → 高级交流** 五级，
+提供词汇、语法、口语跟读、听力四大练习，网页、手机（Android APK）和电脑客户端共用同一账号与云端学习数据。
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 下载
 
-## React Compiler
+- 最新版：<https://github.com/lcz-ok/Learn/releases/latest>
+- Android：LinguaVerse APK
+- Windows：便携版 exe
+- Linux：AppImage
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## 本地运行
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev      # 开发
+npm run build    # 构建静态产物到 dist/
+npm run lint     # 代码检查
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+自托管 API（账号与进度同步）：`npm run build && node server.mjs`
+
+## 技术栈
+
+React 19 · TypeScript · Vite · Tailwind CSS · Capacitor（Android）· Electron（桌面）

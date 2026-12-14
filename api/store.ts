@@ -10,9 +10,9 @@ import {
   type Progress,
   type User,
   ensureBuiltins,
-  hashPassword,
   mergeProfile,
   verifyUser,
+  verifyWithPassword,
 } from "../lib-server/auth";
 
 function firstString(value: unknown): string {
@@ -21,13 +21,18 @@ function firstString(value: unknown): string {
   return "";
 }
 
-function readCredentials(req: VercelRequest, body: Record<string, unknown>): { email: string; hash: string } | null {
+interface Credentials {
+  email: string;
+  password?: string;
+  auth?: string;
+}
+
+function readCredentials(req: VercelRequest, body: Record<string, unknown>): Credentials | null {
   const email = (firstString(body.email) || firstString(req.query.email)).trim().toLowerCase();
   const password = firstString(body.password) || firstString(req.query.password);
   const auth = firstString(body.auth) || firstString(req.query.auth);
-  const hash = password ? hashPassword(password) : auth;
-  if (!email || !hash) return null;
-  return { email, hash };
+  if (!email || (!password && !auth)) return null;
+  return { email, password: password || undefined, auth: auth || undefined };
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -44,7 +49,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   users = built;
   if (added) await writeBucket("users", users);
 
-  const me = verifyUser(users, cred.email, cred.hash);
+  const me = cred.password
+    ? verifyWithPassword(users, cred.email, cred.password)
+    : verifyUser(users, cred.email, cred.auth ?? "");
   if (!me) return jsonError(res, 401, "invalid credentials");
   if (me.banned) return jsonError(res, 403, "account banned");
 

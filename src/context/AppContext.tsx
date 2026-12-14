@@ -4,7 +4,7 @@ import type { LangCode, UserStats } from "../data/types";
 import { ACHIEVEMENTS } from "../data/achievements";
 import { ALL_LANG_CODES } from "../data/languages";
 import { COURSES } from "../data/courses";
-import { load, save, remove, STORAGE_KEYS, hashPassword, uid, setCloudSyncReady } from "../lib/storage";
+import { load, save, remove, STORAGE_KEYS, hashPassword, passwordCredential, uid, setCloudSyncReady, verifyPassword } from "../lib/storage";
 import { cloudLogin, cloudRegister, cloudPullAll, clearCloudCredentials, loadCloudCredentials, setCloudCredentials } from "../lib/cloudApi";
 import type { CloudCredentials } from "../lib/cloudApi";
 import { buildPersonalizedPath } from "../lib/recommend";
@@ -23,16 +23,17 @@ export interface User {
   banned?: boolean;
 }
 
-// Built-in administrator account (auto-seeded on first load)
+// Built-in administrator account (auto-seeded on first load).
+// 只保存密码的 SHA-256 摘要，仓库里不再出现明文密码。
 const ADMIN_EMAIL = "lczdyx2026@163.com";
-const ADMIN_PASSWORD = "abg13579";
+const ADMIN_PASSWORD_DIGEST = "df59498bfca077115ec6558334aa0cc5263432ee50f0bc471b778b04bc8bcca1";
 
 function makeAdmin(): User {
   return {
     id: "admin",
     name: "管理员",
     email: ADMIN_EMAIL,
-    passwordHash: hashPassword(ADMIN_PASSWORD),
+    passwordHash: ADMIN_PASSWORD_DIGEST,
     avatar: "👑",
     preferredLangs: ALL_LANG_CODES,
     goal: "平台管理",
@@ -51,7 +52,7 @@ function ensureAdmin(list: User[]): User[] {
     u.email === ADMIN_EMAIL
       ? {
           ...u,
-          passwordHash: hashPassword(ADMIN_PASSWORD),
+          passwordHash: ADMIN_PASSWORD_DIGEST,
           isAdmin: true,
           // guarantee the three languages remain available to admin
           preferredLangs: u.preferredLangs?.length ? u.preferredLangs : ALL_LANG_CODES,
@@ -62,14 +63,14 @@ function ensureAdmin(list: User[]): User[] {
 
 // Built-in guest demo account (auto-seeded on first load)
 const GUEST_EMAIL = "123@123";
-const GUEST_PASSWORD = "123456";
+const GUEST_PASSWORD_DIGEST = "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92";
 
 function makeGuest(): User {
   return {
     id: "guest",
     name: "游客体验",
     email: GUEST_EMAIL,
-    passwordHash: hashPassword(GUEST_PASSWORD),
+    passwordHash: GUEST_PASSWORD_DIGEST,
     avatar: "🦊",
     preferredLangs: ALL_LANG_CODES,
     goal: "体验探索",
@@ -86,7 +87,7 @@ function ensureGuest(list: User[]): User[] {
     u.email === GUEST_EMAIL
       ? {
           ...u,
-          passwordHash: hashPassword(GUEST_PASSWORD),
+          passwordHash: GUEST_PASSWORD_DIGEST,
           preferredLangs: u.preferredLangs?.length ? u.preferredLangs : ALL_LANG_CODES,
         }
       : u
@@ -324,7 +325,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
 
     setAllProgress((prev) => ({ ...prev, [newUser.id]: newProgress }));
-    const creds = { email, auth: hashPassword(data.password) };
+    const creds = { email, auth: passwordCredential(newUser.passwordHash, data.password) };
     setCloudCredentials(creds);
     setSessionAuth(creds);
     setUserId(newUser.id);
@@ -336,7 +337,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const local = users.find((u) => u.email === normalized);
     let target: User | null = null;
 
-    if (local && local.passwordHash === hashPassword(password)) {
+    if (local && verifyPassword(local.passwordHash, password)) {
       if (local.banned) return { ok: false, error: "该账号已被封禁，请联系管理员" };
       target = local;
     } else {
@@ -358,7 +359,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     if (!target) return { ok: false, error: "登录失败" };
     const signedIn = target;
-    const creds = { email: signedIn.email, auth: hashPassword(password) };
+    const creds = { email: signedIn.email, auth: passwordCredential(signedIn.passwordHash, password) };
     setCloudCredentials(creds);
     setSessionAuth(creds);
     setUserId(signedIn.id);

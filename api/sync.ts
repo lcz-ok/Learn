@@ -15,6 +15,7 @@ import {
   hashPassword,
   uid,
   verifyUser,
+  verifyWithPassword,
 } from "../lib-server/auth";
 
 interface AuthBody {
@@ -87,16 +88,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return jsonOk(res, { me: newUser, myProgress: progress[newUser.id] });
   }
 
-  // login: accept the raw password (normal) or a pre-computed hash (used by
-  // background sync after "保存密码" auto-login).
-  const authHash = typeof body.password === "string" && body.password
-    ? hashPassword(body.password)
-    : typeof body.auth === "string"
-      ? body.auth
-      : "";
-  if (!authHash) return jsonError(res, 400, "缺少登录凭据");
+  // login: accept the raw password (normal) or a pre-computed credential
+  // (used by background sync after "保存密码" auto-login).
+  const password = typeof body.password === "string" ? body.password : "";
+  const auth = typeof body.auth === "string" ? body.auth : "";
+  if (!password && !auth) return jsonError(res, 400, "缺少登录凭据");
 
-  const me = verifyUser(users, email, authHash);
+  const me = password ? verifyWithPassword(users, email, password) : verifyUser(users, email, auth);
   if (!me) return jsonError(res, 401, "邮箱或密码错误");
   if (me.banned) return jsonError(res, 403, "该账号已被封禁，请联系管理员");
 

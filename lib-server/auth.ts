@@ -1,6 +1,8 @@
 // Shared identity helpers for the serverless API (Vercel) and the standalone
-// server. Passwords are stored as a tiny non-cryptographic hash — this app is a
-// demo, but the hash never leaves the server except to its owner.
+// server. Passwords are stored as a SHA-256 digest; the legacy 32-bit hash is
+// still accepted for accounts created before the switch.
+
+import { createHash } from "node:crypto";
 
 // All 9 supported languages, kept in sync with src/data/languages.ts
 export const ALL_LANGS = ["en", "ja", "ko", "fr", "de", "es", "it", "pt", "ru"];
@@ -46,10 +48,15 @@ export function hashPassword(pw: string): string {
   return `h${hash(pw)}`;
 }
 
+// SHA-256 摘要：内置账号与新注册账号使用，仓库里不保存明文密码。
+export function sha256Hex(value: string): string {
+  return createHash("sha256").update(value, "utf8").digest("hex");
+}
+
 export const ADMIN_EMAIL = "lczdyx2026@163.com";
-export const ADMIN_PASSWORD_HASH = hashPassword("abg13579");
+export const ADMIN_PASSWORD_HASH = "df59498bfca077115ec6558334aa0cc5263432ee50f0bc471b778b04bc8bcca1";
 export const GUEST_EMAIL = "123@123";
-export const GUEST_PASSWORD_HASH = hashPassword("123456");
+export const GUEST_PASSWORD_HASH = "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92";
 
 export function emptyProgress(userId: string): Progress {
   return {
@@ -116,6 +123,11 @@ export function verifyUser(users: User[], email: string, passwordHash: string): 
   if (!found) return null;
   if (found.passwordHash !== passwordHash) return null;
   return found;
+}
+
+// 明文密码校验：同时兼容 SHA-256 摘要与旧版哈希。
+export function verifyWithPassword(users: User[], email: string, password: string): User | null {
+  return verifyUser(users, email, sha256Hex(password)) ?? verifyUser(users, email, hashPassword(password));
 }
 
 // A regular user may only edit their own profile — never role or ban flags.

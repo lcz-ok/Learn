@@ -8,7 +8,7 @@ import http from "node:http";
 import { readFile, writeFile, mkdir, rename } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 
 const DIST = join(import.meta.dirname, "dist");
 const PORT = process.env.PORT || 5180;
@@ -128,10 +128,12 @@ function hash(pw) {
   return h;
 }
 function hashPassword(pw) { return "h" + hash(pw); }
+// SHA-256 摘要：内置账号与新注册账号使用，仓库里不保存明文密码。
+function sha256Hex(value) { return createHash("sha256").update(value, "utf8").digest("hex"); }
 const ADMIN_EMAIL = "lczdyx2026@163.com";
-const ADMIN_PW_HASH = hashPassword("abg13579");
+const ADMIN_PW_HASH = "df59498bfca077115ec6558334aa0cc5263432ee50f0bc471b778b04bc8bcca1";
 const GUEST_EMAIL = "123@123";
-const GUEST_PW_HASH = hashPassword("123456");
+const GUEST_PW_HASH = "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92";
 
 function ensureBuiltins(users) {
   let added = false;
@@ -185,9 +187,13 @@ function readCredentials(req, body) {
   const email = String(body.email ?? query.get("email") ?? "").trim().toLowerCase();
   const password = typeof body.password === "string" ? body.password : query.get("password") || "";
   const auth = typeof body.auth === "string" ? body.auth : query.get("auth") || "";
-  const hashValue = password ? hashPassword(password) : auth;
-  if (!email || !hashValue) return null;
-  return { email, hash: hashValue };
+  if (!email || (!password && !auth)) return null;
+  return { email, password: password || undefined, auth: auth || undefined };
+}
+
+// 明文密码校验：同时兼容 SHA-256 摘要与旧版哈希。
+function verifyWithPassword(users, email, password) {
+  return verifyUser(users, email, sha256Hex(password)) ?? verifyUser(users, email, hashPassword(password));
 }
 
 // Seeds built-ins and returns whether the snapshot changed.
@@ -251,13 +257,10 @@ async function handleSync(req, res) {
     return json(res, 200, { ok: true, data: { me: newUser, myProgress: newProgress } });
   }
 
-  const authHash = typeof body.password === "string" && body.password
-    ? hashPassword(body.password)
-    : typeof body.auth === "string"
-      ? body.auth
-      : "";
-  if (!authHash) return json(res, 400, { ok: false, error: "缺少登录凭据" });
-  const me = verifyUser(users, email, authHash);
+  const password = typeof body.password === "string" ? body.password : "";
+  const auth = typeof body.auth === "string" ? body.auth : "";
+  if (!password && !auth) return json(res, 400, { ok: false, error: "缺少登录凭据" });
+  const me = password ? verifyWithPassword(users, email, password) : verifyUser(users, email, auth);
   if (!me) return json(res, 401, { ok: false, error: "邮箱或密码错误" });
   if (me.banned) return json(res, 403, { ok: false, error: "该账号已被封禁，请联系管理员" });
 
@@ -273,7 +276,7 @@ async function handleStore(req, res) {
 
   const values = await mutateStore(seedStore);
   const users = Array.isArray(values[KV_PREFIX + "users"]) ? values[KV_PREFIX + "users"] : [];
-  const me = verifyUser(users, cred.email, cred.hash);
+  const me = cred.password ? verifyWithPassword(users, cred.email, cred.password) : verifyUser(users, cred.email, cred.auth || "");
   if (!me) return json(res, 401, { ok: false, error: "invalid credentials" });
   if (me.banned) return json(res, 403, { ok: false, error: "account banned" });
 

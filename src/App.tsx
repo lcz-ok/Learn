@@ -16,7 +16,8 @@ import { AdminUsers } from "./pages/AdminUsers";
 import { MathHome } from "./pages/MathHome";
 import { MathStagePage } from "./pages/MathStage";
 import { MathLessonPage } from "./pages/MathLesson";
-import { ACTIVE_SITE, IS_DEV_HOST, crossSiteUrl } from "./lib/site";
+import { MathAdmin } from "./pages/MathAdmin";
+import { ACTIVE_SITE, IS_DEV_HOST, IS_FIXED_BUILD, crossSiteUrl } from "./lib/site";
 import type { SiteKind } from "./lib/site";
 import type { ReactNode } from "react";
 
@@ -30,10 +31,11 @@ const BASENAME = (import.meta.env.BASE_URL || "/").replace(/\/$/, "") || "/";
 /**
  * 两个独立站点：lczl.bbroot.com 只放语言站，lczm.bbroot.com 只放数学站。
  * 访问不属于当前域名的路径时，整页跳到对应域名，避免内容混在一起。
- * 本地开发（localhost）两个站都放行，方便预览。
+ * 本地开发（localhost）与 App 包（构建时固定站点）两个站的路由都放行，
+ * 因为 App 内跳外站会直接跳出应用。
  */
-const MATH_ALLOWED = ACTIVE_SITE === "math" || IS_DEV_HOST;
-const LANGUAGE_ALLOWED = ACTIVE_SITE === "language" || IS_DEV_HOST;
+const MATH_ALLOWED = ACTIVE_SITE === "math" || IS_DEV_HOST || IS_FIXED_BUILD;
+const LANGUAGE_ALLOWED = ACTIVE_SITE === "language" || IS_DEV_HOST || IS_FIXED_BUILD;
 
 function CrossSiteRedirect({ to }: { to: SiteKind }) {
   useEffect(() => {
@@ -88,6 +90,7 @@ export default function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/math" element={MATH_ALLOWED ? <MathHome /> : <CrossSiteRedirect to="math" />} />
           <Route path="/math/lesson/:lessonId" element={MATH_ALLOWED ? <MathLessonPage /> : <CrossSiteRedirect to="math" />} />
+          <Route path="/math/admin/users" element={MATH_ALLOWED ? <MathAdmin /> : <CrossSiteRedirect to="math" />} />
           <Route path="/math/:stageId" element={MATH_ALLOWED ? <MathStagePage /> : <CrossSiteRedirect to="math" />} />
           <Route
             path="/app"

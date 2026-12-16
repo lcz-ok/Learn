@@ -1,8 +1,14 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
+// 同一个 Android 工程打两个包：
+//   npm run build && npx cap sync android            -> LinguaVerse（语言站）
+//   npm run build:math && CAP_SITE=math npx cap sync android -> MathVerse（数学站）
+// appId 必须在打包时同步替换，否则两个包会互相覆盖安装。
+const IS_MATH = process.env.CAP_SITE === "math";
+
 const config: CapacitorConfig = {
-  appId: "com.linguaverse.app",
-  appName: "LinguaVerse",
+  appId: IS_MATH ? "com.mathverse.app" : "com.linguaverse.app",
+  appName: IS_MATH ? "MathVerse" : "LinguaVerse",
   webDir: "dist",
   android: {
     backgroundColor: "#0f1729",

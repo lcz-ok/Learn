@@ -37,6 +37,11 @@ export function MathHome() {
           <div className="flex items-center gap-2">
             {user ? (
               <>
+                {user.isAdmin && (
+                  <Link to="/math/admin/users" className="hidden rounded-lg px-3 py-2 text-sm font-semibold text-emerald-200 hover:bg-white/5 sm:block">
+                    用户管理
+                  </Link>
+                )}
                 <span className="hidden items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-sm sm:flex">
                   <span>{user.avatar}</span>
                   <span className="max-w-[7rem] truncate font-semibold">{user.name}</span>

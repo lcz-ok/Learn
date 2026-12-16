@@ -52,6 +52,50 @@ jobs:
           path: "LinguaVerse-*.apk"
           if-no-files-found: error
 
+  android-math:
+    name: Android APK (MathVerse)
+    runs-on: ubuntu-latest
+    env:
+      CAP_SITE: math
+      CAP_APP_ID: com.mathverse.app
+      CAP_APP_NAME: MathVerse
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build math web app
+        run: npm run build:math
+
+      - name: Sync Capacitor Android
+        run: npx cap sync android
+
+      - name: Build signed APK
+        run: |
+          chmod +x android/gradlew
+          cd android
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk "MathVerse-${GITHUB_REF_NAME}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk-math
+          path: "MathVerse-*.apk"
+          if-no-files-found: error
+
   desktop-windows:
     name: Desktop (Windows)
     runs-on: windows-latest
@@ -100,9 +144,57 @@ jobs:
           path: desktop/release/*.AppImage
           if-no-files-found: error
 
+  desktop-math-windows:
+    name: Desktop MathVerse (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        working-directory: desktop-math
+        run: npm install
+
+      - name: Package portable exe
+        working-directory: desktop-math
+        run: npx electron-builder --win portable --publish never
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-math-windows
+          path: desktop-math/release/*.exe
+          if-no-files-found: error
+
+  desktop-math-linux:
+    name: Desktop MathVerse (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        working-directory: desktop-math
+        run: npm install
+
+      - name: Package AppImage
+        working-directory: desktop-math
+        run: npx electron-builder --linux AppImage --publish never
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-math-linux
+          path: desktop-math/release/*.AppImage
+          if-no-files-found: error
+
   release:
     name: Publish release
-    needs: [android, desktop-windows, desktop-linux]
+    needs: [android, android-math, desktop-windows, desktop-linux, desktop-math-windows, desktop-math-linux]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -120,11 +212,17 @@ jobs:
           body: |
             LinguaVerse ${{ github.ref_name }} 全端发布。
 
+            语言站 LinguaVerse
             - 手机端：LinguaVerse-${{ github.ref_name }}.apk
             - 电脑端：Windows 便携版 exe、Linux AppImage
             - 网页端：https://lczl.bbroot.com
 
-            三端共用同一账号体系，注册信息、学习进度与社区内容统一保存在云端，
-            任一端登录即可看到同一份数据，管理员可在网页/应用内管理全部用户。
+            数学站 MathVerse
+            - 手机端：MathVerse-${{ github.ref_name }}.apk
+            - 电脑端：MathVerse 的 exe / AppImage
+            - 网页端：https://lczm.bbroot.com
+
+            两个站共用同一套账号：同一管理员、同一密码，注册一次两边都能登录，
+            学习进度与社区内容统一保存在云端，任一端登录即可看到同一份数据。
           files: dist-assets/*
           fail_on_unmatched_files: true

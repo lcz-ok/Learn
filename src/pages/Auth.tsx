@@ -204,7 +204,19 @@ export function Register() {
     >
       <form onSubmit={submit} className="space-y-4">
         <GuestBanner />
-        {error && <div className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">{error}</div>}
+        {error && (
+          <div className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+            <div>{error}</div>
+            {error.includes("已注册") && (
+              <p className="mt-2 text-xs leading-relaxed text-rose-100/80">
+                语言站与数学站共用同一个账号，注册过的账号不能再注册第二次。
+                <Link to="/login" className={`ml-1 font-semibold underline ${IS_MATH ? "text-emerald-200" : "text-brand-200"}`}>
+                  去登录 →
+                </Link>
+              </p>
+            )}
+          </div>
+        )}
         <div>
           <label className="mb-1.5 block text-sm font-semibold text-slate-300">昵称</label>
           <input className="input" placeholder="你的昵称" value={name} onChange={(e) => setName(e.target.value)} required />

@@ -1,5 +1,11 @@
 apply plugin: 'com.android.application'
 
+// 语言站与数学站共用一个 Android 工程，
+// 打包时用环境变量区分：CAP_APP_ID=com.mathverse.app 即为数学站 APK。
+// 桌面图标下的名字由 CAP_APP_NAME 决定（Capacitor 的 sync 不会改 strings.xml）。
+def capAppId = System.getenv("CAP_APP_ID") ?: "com.linguaverse.app"
+def capAppName = System.getenv("CAP_APP_NAME") ?: "LinguaVerse"
+
 android {
     namespace = "com.linguaverse.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -8,7 +14,8 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     defaultConfig {
-        applicationId "com.linguaverse.app"
+        applicationId capAppId
+        manifestPlaceholders = [appLabel: capAppName]
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 5

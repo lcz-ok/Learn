@@ -2,8 +2,15 @@
 //   lczl.bbroot.com -> 语言站 LinguaVerse
 //   lczm.bbroot.com -> 数学站 MathVerse
 // 按访问域名决定当前站点，跨站链接一律跳转到对方域名，避免两个站内容混在一起。
+// 打包成手机 / 电脑 App 时页面跑在 localhost，没有域名可判断，
+// 因此用 VITE_SITE 在构建时固定站点（见 .env.math 与 npm run build:math）。
 
 export type SiteKind = "language" | "math";
+
+const BUILD_SITE = import.meta.env.VITE_SITE as SiteKind | undefined;
+
+/** App 包是否在构建时写死了站点 */
+export const IS_FIXED_BUILD = BUILD_SITE === "math" || BUILD_SITE === "language";
 
 export const SITE_HOSTS: Record<SiteKind, string> = {
   language: "lczl.bbroot.com",
@@ -28,7 +35,8 @@ export const IS_DEV_HOST = (() => {
 
 export const IS_MATH_HOST = /^lczm\./i.test(currentHost());
 
-export const ACTIVE_SITE: SiteKind = IS_MATH_HOST ? "math" : "language";
+export const ACTIVE_SITE: SiteKind =
+  BUILD_SITE === "math" || BUILD_SITE === "language" ? BUILD_SITE : IS_MATH_HOST ? "math" : "language";
 
 /** 本站首页：数学站是 /math 页面，语言站是根路径 */
 export const SITE_HOME = ACTIVE_SITE === "math" ? "/math" : "/";

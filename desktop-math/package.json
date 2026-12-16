@@ -1,0 +1,41 @@
+{
+  "name": "mathverse-desktop",
+  "productName": "MathVerse",
+  "version": "5.0.0",
+  "description": "MathVerse 从初一到高等数学 桌面版",
+  "main": "main.cjs",
+  "author": "MathVerse",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win portable --publish never",
+    "dist:linux": "electron-builder --linux AppImage --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.mathverse.desktop",
+    "productName": "MathVerse",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.cjs",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "portable"
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Education"
+    }
+  }
+}

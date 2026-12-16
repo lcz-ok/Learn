@@ -28,6 +28,23 @@
         }
       })();
     </script>
+    <!-- 数学站域名 lczm.bbroot.com：静态 HTML 先切换标题与 SEO 信息，避免首屏闪烁 -->
+    <script>
+      (function () {
+        if (!/^lczm\./i.test(window.location.hostname)) return;
+        document.title = 'MathVerse · 从初一到高等数学';
+        var desc = document.querySelector('meta[name="description"]');
+        if (desc) desc.setAttribute('content', 'MathVerse 免费数学学习平台：初一、初二、初三、高一、高二、高三到高等数学，概念、公式、例题、随堂练习，含用级数与马青公式计算 π。');
+        var canonical = document.querySelector('link[rel="canonical"]');
+        if (canonical) canonical.setAttribute('href', 'https://lczm.bbroot.com/');
+        var ogTitle = document.querySelector('meta[property="og:title"]');
+        if (ogTitle) ogTitle.setAttribute('content', 'MathVerse · 从初一到高等数学');
+        var ogDesc = document.querySelector('meta[property="og:description"]');
+        if (ogDesc) ogDesc.setAttribute('content', '初一、初二、初三、高一、高二、高三到高等数学，概念、公式、例题与练习，含算 π 专题。');
+        var ogUrl = document.querySelector('meta[property="og:url"]');
+        if (ogUrl) ogUrl.setAttribute('content', 'https://lczm.bbroot.com/');
+      })();
+    </script>
     <title>LinguaVerse · 沉浸式多语种学习平台</title>
     <script type="application/ld+json">
       {

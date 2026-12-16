@@ -12,6 +12,9 @@ import { Achievements } from "./pages/Achievements";
 import { Profile } from "./pages/Profile";
 import { LearningPathPage } from "./pages/LearningPath";
 import { AdminUsers } from "./pages/AdminUsers";
+import { MathHome } from "./pages/MathHome";
+import { MathStagePage } from "./pages/MathStage";
+import { MathLessonPage } from "./pages/MathLesson";
 import type { ReactNode } from "react";
 
 /**
@@ -20,6 +23,12 @@ import type { ReactNode } from "react";
  * build time from the `base` / `VITE_BASE` config.
  */
 const BASENAME = (import.meta.env.BASE_URL || "/").replace(/\/$/, "") || "/";
+
+/**
+ * 数学站使用独立域名 lczm.bbroot.com，但和语言站共用同一份构建产物。
+ * 在这个域名下访问根路径时直接进入数学专区。
+ */
+const IS_MATH_HOST = typeof window !== "undefined" && /^lczm\./i.test(window.location.hostname);
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, logout } = useApp();
@@ -45,9 +54,12 @@ export default function App() {
     <AppProvider>
       <BrowserRouter basename={BASENAME}>
         <Routes>
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={IS_MATH_HOST ? <MathHome /> : <Home />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/math" element={<MathHome />} />
+          <Route path="/math/lesson/:lessonId" element={<MathLessonPage />} />
+          <Route path="/math/:stageId" element={<MathStagePage />} />
           <Route
             path="/app"
             element={

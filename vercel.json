@@ -42,9 +42,10 @@
     }
   },
   "_docs_domains": {
-    "note": "生产部署后在 Vercel 面板 → Domains 添加 https://lczl.bbroot.com，并按提示把域名的 CNAME 指向 cname.vercel-dns.com",
+    "note": "生产部署后在 Vercel 面板 → Domains 添加 lczl.bbroot.com（语言站）与 lczm.bbroot.com（数学站），两个域名的 CNAME 都指向 cname.vercel-dns.com；同一份构建会按域名分流首页。GitHub Pages 每个仓库只支持一个自定义域名，若用 Pages 发布数学站需另建仓库。",
     "vercel_domains_to_add": [
-      "lczl.bbroot.com"
+      "lczl.bbroot.com",
+      "lczm.bbroot.com"
     ],
     "fallback_urls": [
       "https://linguaverse-lcz.vercel.app",

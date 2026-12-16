@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { LANGUAGE_LIST } from "../data/languages";
+import { MATH_STATS } from "../data/math";
 
 export function Home() {
   return (
@@ -12,6 +13,7 @@ export function Home() {
             <span className="text-lg font-extrabold">LinguaVerse</span>
           </div>
           <div className="flex items-center gap-2">
+            <Link to="/math" className="btn-ghost hidden sm:inline-flex">🧮 数学专区</Link>
             <Link to="/login" className="btn-ghost">登录</Link>
             <Link to="/register" className="btn-primary">免费注册</Link>
           </div>
@@ -101,6 +103,42 @@ export function Home() {
                 <div className="mt-4 h-1 w-12 rounded-full bg-gradient-to-r from-brand-500 to-accent-500" />
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Math section */}
+      <section className="px-4 pb-20">
+        <div className="card relative mx-auto max-w-5xl overflow-hidden p-8 sm:p-10">
+          <div className="absolute inset-0 bg-gradient-to-br from-emerald-600/20 via-transparent to-cyan-500/20" />
+          <div className="relative grid gap-8 sm:grid-cols-[1.5fr_1fr] sm:items-center">
+            <div>
+              <div className="chip mb-3 bg-emerald-500/15 text-emerald-200">新增 · 数学专区</div>
+              <h2 className="text-2xl font-black sm:text-3xl">MathVerse · 从初一学到高等数学</h2>
+              <p className="mt-3 text-sm leading-relaxed text-slate-300">
+                初一有理数 → 高中函数与圆锥曲线 → 大学极限、积分与级数，再到亲手用公式算 π。
+                概念、公式、例题、练习一条龙，和语言课程共用同一个账号与进度。
+              </p>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <Link to="/math" className="btn bg-gradient-to-r from-emerald-500 to-cyan-500 text-white">
+                  进入数学专区 →
+                </Link>
+                <Link to="/math/lesson/adv-pi-series" className="btn-ghost">看怎么算 π</Link>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-center">
+              {[
+                { value: MATH_STATS.stages, label: "学习阶段" },
+                { value: MATH_STATS.lessons, label: "核心课程" },
+                { value: `${MATH_STATS.formulas}+`, label: "公式卡片" },
+                { value: `${MATH_STATS.exercises}+`, label: "随堂练习" },
+              ].map((s) => (
+                <div key={s.label} className="rounded-xl border border-white/10 bg-white/5 p-4">
+                  <div className="text-xl font-black text-emerald-300">{s.value}</div>
+                  <div className="text-xs text-slate-400">{s.label}</div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>

@@ -28,23 +28,6 @@
         }
       })();
     </script>
-    <!-- 数学站域名 lczm.bbroot.com：静态 HTML 先切换标题与 SEO 信息，避免首屏闪烁 -->
-    <script>
-      (function () {
-        if (!/^lczm\./i.test(window.location.hostname)) return;
-        document.title = 'MathVerse · 从初一到高等数学';
-        var desc = document.querySelector('meta[name="description"]');
-        if (desc) desc.setAttribute('content', 'MathVerse 免费数学学习平台：初一、初二、初三、高一、高二、高三到高等数学，概念、公式、例题、随堂练习，含用级数与马青公式计算 π。');
-        var canonical = document.querySelector('link[rel="canonical"]');
-        if (canonical) canonical.setAttribute('href', 'https://lczm.bbroot.com/');
-        var ogTitle = document.querySelector('meta[property="og:title"]');
-        if (ogTitle) ogTitle.setAttribute('content', 'MathVerse · 从初一到高等数学');
-        var ogDesc = document.querySelector('meta[property="og:description"]');
-        if (ogDesc) ogDesc.setAttribute('content', '初一、初二、初三、高一、高二、高三到高等数学，概念、公式、例题与练习，含算 π 专题。');
-        var ogUrl = document.querySelector('meta[property="og:url"]');
-        if (ogUrl) ogUrl.setAttribute('content', 'https://lczm.bbroot.com/');
-      })();
-    </script>
     <title>LinguaVerse · 沉浸式多语种学习平台</title>
     <script type="application/ld+json">
       {
@@ -57,12 +40,34 @@
         "inLanguage": ["zh-CN", "en", "ja", "ko", "fr", "de", "es", "it", "pt", "ru"]
       }
     </script>
+    <!-- 数学站域名 lczm.bbroot.com：静态 HTML 直接切换标题与 SEO 信息，避免首屏出现语言站内容 -->
+    <script>
+      (function () {
+        if (!/^lczm\./i.test(window.location.hostname)) return;
+        var setMeta = function (selector, value) {
+          var el = document.querySelector(selector);
+          if (el) el.setAttribute('content', value);
+        };
+        document.title = 'MathVerse · 从初一到高等数学';
+        setMeta('meta[name="description"]', 'MathVerse 免费数学学习平台：初一、初二、初三、高一、高二、高三到高等数学，概念、公式、例题、随堂练习，含用级数与马青公式计算 π。');
+        setMeta('meta[name="keywords"]', '数学学习,初中数学,高中数学,高等数学,微积分,圆周率,算π,马青公式,MathVerse');
+        setMeta('meta[property="og:site_name"]', 'MathVerse');
+        setMeta('meta[property="og:title"]', 'MathVerse · 从初一到高等数学');
+        setMeta('meta[property="og:description"]', '初一、初二、初三、高一、高二、高三到高等数学，概念、公式、例题与练习，含算 π 专题。');
+        setMeta('meta[property="og:url"]', 'https://lczm.bbroot.com/');
+        setMeta('meta[name="twitter:title"]', 'MathVerse · 从初一到高等数学');
+        setMeta('meta[name="twitter:description"]', '从初一到高等数学，公式、例题、练习，含算 π 专题。');
+        var canonical = document.querySelector('link[rel="canonical"]');
+        if (canonical) canonical.setAttribute('href', 'https://lczm.bbroot.com/');
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
     <noscript>
-      <h1>LinguaVerse 沉浸式多语种学习平台</h1>
-      <p>免费学习英语、日语、韩语、法语、德语、西班牙语、意大利语、葡萄牙语、俄语，A1–C1 共 1.2 万单词与 1.2 万句子。请启用 JavaScript 以使用完整功能。</p>
+      <h1>Language · 语言与数学学习平台</h1>
+      <p>语言站 lczl.bbroot.com：英语、日语、韩语等九种语言，A1–C1 课程与 1.2 万单词、1.2 万句子。</p>
+      <p>数学站 lczm.bbroot.com：初一、初二、初三、高一、高二、高三到高等数学，含算 π 专题。请启用 JavaScript 以使用完整功能。</p>
     </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

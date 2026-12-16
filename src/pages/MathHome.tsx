@@ -8,7 +8,7 @@ import { ProgressBar } from "../components/ui";
 const LEVEL_ORDER = ["初中", "高中", "大学", "进阶"] as const;
 
 export function MathHome() {
-  const { user, progress } = useApp();
+  const { user, progress, logout } = useApp();
   const completed = new Set(progress?.completedLessons ?? []);
 
   useEffect(() => {
@@ -20,7 +20,7 @@ export function MathHome() {
       {/* Nav */}
       <header className="sticky top-0 z-40 border-b border-white/10 bg-ink-900/70 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-          <Link to="/" className="flex items-center gap-2">
+          <Link to="/math" className="flex items-center gap-2">
             <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-500 text-lg shadow-glow">
               π
             </div>
@@ -33,16 +33,16 @@ export function MathHome() {
             <Link to="/math/lesson/adv-pi-series" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-300 hover:bg-white/5 hover:text-white">
               算 π 专题
             </Link>
-            <a
-              href="https://lczl.bbroot.com"
-              className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-300 hover:bg-white/5 hover:text-white"
-            >
-              语言学习站
-            </a>
           </nav>
           <div className="flex items-center gap-2">
             {user ? (
-              <Link to="/app/dashboard" className="btn-ghost">进入学习中心</Link>
+              <>
+                <span className="hidden items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-sm sm:flex">
+                  <span>{user.avatar}</span>
+                  <span className="max-w-[7rem] truncate font-semibold">{user.name}</span>
+                </span>
+                <button onClick={logout} className="btn-ghost">退出</button>
+              </>
             ) : (
               <>
                 <Link to="/login" className="btn-ghost">登录</Link>
@@ -200,7 +200,7 @@ export function MathHome() {
           <div className="absolute inset-0 bg-gradient-to-br from-emerald-600/15 via-transparent to-cyan-500/15" />
           <div className="relative">
             <h2 className="text-3xl font-black">今天，先弄懂一个公式</h2>
-            <p className="mx-auto mt-3 max-w-xl text-slate-300">登录后学习进度与 XP 会自动保存，和语言学习站共用同一个账号。</p>
+            <p className="mx-auto mt-3 max-w-xl text-slate-300">登录后学习进度与 XP 会自动保存，换设备也能接着学。</p>
             <Link to={user ? "/math/lesson/g7-numbers" : "/register"} className="btn mt-8 bg-gradient-to-r from-emerald-500 to-cyan-500 px-8 py-3.5 text-base text-white">
               {user ? "继续学习" : "免费注册，开始学习"}
             </Link>

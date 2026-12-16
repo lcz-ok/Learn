@@ -5,7 +5,6 @@ import { useApp } from "../context/AppContext";
 const NAV = [
   { to: "/app/dashboard", label: "学习中心", icon: "🏠" },
   { to: "/app/courses", label: "课程库", icon: "📚" },
-  { to: "/math", label: "数学专区", icon: "🧮" },
   { to: "/app/path", label: "学习路径", icon: "🧭" },
   { to: "/app/community", label: "社区", icon: "💬" },
   { to: "/app/achievements", label: "成就", icon: "🏆" },

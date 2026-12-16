@@ -1,9 +1,18 @@
-# Language · 沉浸式学习平台
+# Language · 两个独立学习站点
 
-一个仓库，两个学习站点，共用同一套账号、XP 与云端进度：
+一个仓库，两个互不混杂的站点，账号与云端进度通用：
 
-- 语言站（LinguaVerse）：<https://lczl.bbroot.com>
-- 数学站（MathVerse）：<https://lczm.bbroot.com>
+| 站点 | 域名 | 内容 |
+| --- | --- | --- |
+| 语言站 LinguaVerse | <https://lczl.bbroot.com> | 只展示语言课程与学习中心 |
+| 数学站 MathVerse | <https://lczm.bbroot.com> | 只展示数学课程，根路径直接是数学首页 |
+
+域名由代码自动识别（[site.ts](src/lib/site.ts)）：
+
+- 打开 `lczl.bbroot.com` 只会进入语言站，访问 `/math` 会整页跳转到 `lczm.bbroot.com`。
+- 打开 `lczm.bbroot.com` 只会进入数学站，访问 `/app` 会整页跳转到 `lczl.bbroot.com`。
+- 两个站都没有指向对方站内页面的入口，只有登录 / 注册页按当前域名显示对应品牌。
+- 本地 `localhost` 调试时两个站的路由同时放行，方便预览。
 
 ## 语言学习 · LinguaVerse
 
@@ -24,7 +33,7 @@
 进阶专题包含割圆术、莱布尼茨级数、马青公式与 Chudnovsky 算法，带你亲手把 π 算到小数点后几十位，以及欧拉公式 `e^{iπ} + 1 = 0`。
 
 数学站路由：`/math`（课程地图）、`/math/:stageId`（阶段目录）、`/math/lesson/:lessonId`（课程页）。
-在 `lczm.bbroot.com` 域名下访问根路径会直接进入数学专区。
+在 `lczm.bbroot.com` 域名下访问根路径会直接进入数学站，登录后自动回到数学首页。
 
 ## 仓库改名
 
@@ -54,14 +63,34 @@ npm run lint     # 代码检查
 
 自托管 API（账号与进度同步）：`npm run build && node server.mjs`
 
-## 部署两个域名
+## 部署两个域名（DNSHE）
 
-两个站点使用同一份构建产物，靠域名分流首页：
+代码是同一份构建产物，但要保证两个域名都能打开、且各自进入自己的站。两个域名都在 DNSHE 注册，需要在 DNSHE 后台添加解析记录。
 
-1. 语言站 `lczl.bbroot.com`：GitHub Pages（仓库自带 `deploy.yml`，CNAME 已写入）。
-2. 数学站 `lczm.bbroot.com`：在 Vercel 项目的 **Domains** 中添加该域名并配置 CNAME；
-   或在 GitHub Pages 上另建一个发布仓库，把 `dist/` 与 `CNAME`（内容为 `lczm.bbroot.com`）推上去。
-   GitHub Pages 每个仓库只支持一个自定义域名，因此两个域名不能共用同一个 Pages 仓库。
+### 方案 A：Vercel（推荐，一个项目挂两个域名）
+
+1. Vercel 项目 **Domains** 里同时添加 `lczl.bbroot.com` 和 `lczm.bbroot.com`。
+2. 在 DNSHE 添加两条记录：
+
+| 主机记录 | 类型 | 记录值 |
+| --- | --- | --- |
+| `lczl` | CNAME | `cname.vercel-dns.com` |
+| `lczm` | CNAME | `cname.vercel-dns.com` |
+
+### 方案 B：GitHub Pages（需要两个发布仓库）
+
+GitHub Pages 每个仓库只能绑定一个自定义域名，所以：
+
+1. 语言站：继续用本仓库的 `deploy.yml`，CNAME 已写入 `lczl.bbroot.com`。
+2. 数学站：另建一个发布仓库，把 `dist/` 和内容为 `lczm.bbroot.com` 的 `CNAME` 推上去。
+3. DNSHE 解析：
+
+| 主机记录 | 类型 | 记录值 |
+| --- | --- | --- |
+| `lczl` | CNAME | `lcz-ok.github.io` |
+| `lczm` | CNAME | `<数学站发布仓库的账号>.github.io` |
+
+无论用哪种方案，部署后打开两个域名应分别看到 LinguaVerse 和 MathVerse，且页面互不串站。
 
 ## 技术栈
 

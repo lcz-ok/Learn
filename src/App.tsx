@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { useEffect } from "react";
 import { AppProvider, useApp } from "./context/AppContext";
 import { Layout } from "./components/Layout";
 import { Home } from "./pages/Home";
@@ -15,6 +16,8 @@ import { AdminUsers } from "./pages/AdminUsers";
 import { MathHome } from "./pages/MathHome";
 import { MathStagePage } from "./pages/MathStage";
 import { MathLessonPage } from "./pages/MathLesson";
+import { ACTIVE_SITE, IS_DEV_HOST, crossSiteUrl } from "./lib/site";
+import type { SiteKind } from "./lib/site";
 import type { ReactNode } from "react";
 
 /**
@@ -25,10 +28,36 @@ import type { ReactNode } from "react";
 const BASENAME = (import.meta.env.BASE_URL || "/").replace(/\/$/, "") || "/";
 
 /**
- * 数学站使用独立域名 lczm.bbroot.com，但和语言站共用同一份构建产物。
- * 在这个域名下访问根路径时直接进入数学专区。
+ * 两个独立站点：lczl.bbroot.com 只放语言站，lczm.bbroot.com 只放数学站。
+ * 访问不属于当前域名的路径时，整页跳到对应域名，避免内容混在一起。
+ * 本地开发（localhost）两个站都放行，方便预览。
  */
-const IS_MATH_HOST = typeof window !== "undefined" && /^lczm\./i.test(window.location.hostname);
+const MATH_ALLOWED = ACTIVE_SITE === "math" || IS_DEV_HOST;
+const LANGUAGE_ALLOWED = ACTIVE_SITE === "language" || IS_DEV_HOST;
+
+function CrossSiteRedirect({ to }: { to: SiteKind }) {
+  useEffect(() => {
+    const { pathname, search, hash } = window.location;
+    window.location.replace(crossSiteUrl(to, `${pathname}${search}${hash}`));
+  }, [to]);
+
+  const isMath = to === "math";
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
+      <div className="mb-4 text-5xl">{isMath ? "π" : "🌐"}</div>
+      <p className="text-lg font-bold">正在前往{isMath ? "数学站" : "语言站"}…</p>
+      <p className="mt-1 text-sm text-slate-400">{SITE_LABEL[to]}</p>
+      <a href={crossSiteUrl(to, typeof window === "undefined" ? "/" : window.location.pathname)} className="btn-soft mt-5">
+        没有自动跳转？点这里
+      </a>
+    </div>
+  );
+}
+
+const SITE_LABEL: Record<SiteKind, string> = {
+  language: "lczl.bbroot.com · LinguaVerse 语言学习",
+  math: "lczm.bbroot.com · MathVerse 数学学习",
+};
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, logout } = useApp();
@@ -54,18 +83,22 @@ export default function App() {
     <AppProvider>
       <BrowserRouter basename={BASENAME}>
         <Routes>
-          <Route path="/" element={IS_MATH_HOST ? <MathHome /> : <Home />} />
+          <Route path="/" element={ACTIVE_SITE === "math" ? <MathHome /> : <Home />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
-          <Route path="/math" element={<MathHome />} />
-          <Route path="/math/lesson/:lessonId" element={<MathLessonPage />} />
-          <Route path="/math/:stageId" element={<MathStagePage />} />
+          <Route path="/math" element={MATH_ALLOWED ? <MathHome /> : <CrossSiteRedirect to="math" />} />
+          <Route path="/math/lesson/:lessonId" element={MATH_ALLOWED ? <MathLessonPage /> : <CrossSiteRedirect to="math" />} />
+          <Route path="/math/:stageId" element={MATH_ALLOWED ? <MathStagePage /> : <CrossSiteRedirect to="math" />} />
           <Route
             path="/app"
             element={
-              <RequireAuth>
-                <Layout />
-              </RequireAuth>
+              LANGUAGE_ALLOWED ? (
+                <RequireAuth>
+                  <Layout />
+                </RequireAuth>
+              ) : (
+                <CrossSiteRedirect to="language" />
+              )
             }
           >
             <Route index element={<Navigate to="/app/dashboard" replace />} />

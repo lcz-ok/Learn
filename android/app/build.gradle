@@ -5,6 +5,8 @@ apply plugin: 'com.android.application'
 // 桌面图标下的名字由 CAP_APP_NAME 决定（Capacitor 的 sync 不会改 strings.xml）。
 def capAppId = System.getenv("CAP_APP_ID") ?: "com.linguaverse.app"
 def capAppName = System.getenv("CAP_APP_NAME") ?: "LinguaVerse"
+def capVersionCode = (System.getenv("CAP_VERSION_CODE") ?: "6") as Integer
+def capVersionName = System.getenv("CAP_VERSION_NAME") ?: "6.0"
 
 android {
     namespace = "com.linguaverse.app"
@@ -18,8 +20,8 @@ android {
         manifestPlaceholders = [appLabel: capAppName]
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 5
-        versionName "5.0"
+        versionCode capVersionCode
+        versionName capVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

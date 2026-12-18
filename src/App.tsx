@@ -89,9 +89,15 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/math" element={MATH_ALLOWED ? <MathHome /> : <CrossSiteRedirect to="math" />} />
-          <Route path="/math/lesson/:lessonId" element={MATH_ALLOWED ? <MathLessonPage /> : <CrossSiteRedirect to="math" />} />
+          <Route
+            path="/math/lesson/:lessonId"
+            element={MATH_ALLOWED ? <RequireAuth><MathLessonPage /></RequireAuth> : <CrossSiteRedirect to="math" />}
+          />
           <Route path="/math/admin/users" element={MATH_ALLOWED ? <MathAdmin /> : <CrossSiteRedirect to="math" />} />
-          <Route path="/math/:stageId" element={MATH_ALLOWED ? <MathStagePage /> : <CrossSiteRedirect to="math" />} />
+          <Route
+            path="/math/:stageId"
+            element={MATH_ALLOWED ? <RequireAuth><MathStagePage /></RequireAuth> : <CrossSiteRedirect to="math" />}
+          />
           <Route
             path="/app"
             element={

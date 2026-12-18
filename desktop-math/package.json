@@ -1,7 +1,7 @@
 {
   "name": "mathverse-desktop",
   "productName": "MathVerse",
-  "version": "5.0.0",
+  "version": "1.0.0",
   "description": "MathVerse 从初一到高等数学 桌面版",
   "main": "main.cjs",
   "author": "MathVerse",

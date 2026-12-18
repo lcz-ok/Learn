@@ -23,7 +23,7 @@ export function Home() {
         <div className="mx-auto max-w-6xl px-4 pb-20 pt-16 text-center sm:pt-24">
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-xs font-semibold text-brand-200">
             <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
-            LinguaVerse 5.0 · 九大语言 · 小学到高级交流五级课程
+            LinguaVerse 6.0 · 九大语言 · 小学到高级交流五级课程
           </div>
           <h1 className="text-4xl font-black leading-tight tracking-tight sm:text-6xl">
             打开世界的钥匙

@@ -70,7 +70,7 @@ const g7: MathStage = {
   subtitle: "Grade 7",
   description: "有理数、整式、一元一次方程与几何入门，打牢整个中学数学的地基。",
   icon: "🔢",
-  gradient: "from-emerald-500 to-teal-500",
+  gradient: "from-yellow-500 to-amber-500",
   level: "初中",
   tags: ["有理数", "整式", "方程", "几何入门"],
   lessons: [
@@ -638,7 +638,7 @@ const g9: MathStage = {
   subtitle: "Grade 9",
   description: "一元二次方程、二次函数、圆与锐角三角函数，中考核心全部拿下。",
   icon: "📊",
-  gradient: "from-cyan-500 to-emerald-500",
+  gradient: "from-amber-500 to-yellow-500",
   level: "初中",
   tags: ["一元二次方程", "二次函数", "圆", "三角函数"],
   lessons: [

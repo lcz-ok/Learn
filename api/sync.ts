@@ -10,10 +10,15 @@ import {
   AVATARS,
   type Progress,
   type User,
+  type EmailChallenge,
+  type SiteKind,
   emptyProgress,
   ensureBuiltins,
   hashPassword,
+  normalizeSite,
+  siteBucket,
   uid,
+  verificationCodeHash,
   verifyUser,
   verifyWithPassword,
 } from "../lib-server/auth";
@@ -26,6 +31,8 @@ interface AuthBody {
   name?: string;
   goal?: string;
   preferredLangs?: string[];
+  site?: SiteKind;
+  code?: string;
 }
 
 function isEmail(email: string): boolean {
@@ -43,17 +50,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const body = (req.body ?? {}) as AuthBody;
   const action = body.action === "register" ? "register" : "login";
+  const site = normalizeSite(body.site);
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   if (!email) return jsonError(res, 400, "请填写邮箱");
 
-  let users = (await readBucket<unknown>("users", [])) as User[];
+  const usersKey = siteBucket(site, "users");
+  const progressKey = siteBucket(site, "progress");
+  let users = (await readBucket<unknown>(usersKey, [])) as User[];
   if (!Array.isArray(users)) users = [];
-  let progress = (await readBucket<unknown>("progress", {})) as Record<string, Progress>;
+  let progress = (await readBucket<unknown>(progressKey, {})) as Record<string, Progress>;
   if (!progress || typeof progress !== "object") progress = {};
 
   const { users: built, added } = ensureBuiltins(users);
   users = built;
-  if (added) await writeBucket("users", users);
+  if (added) await writeBucket(usersKey, users);
   if (!progress["admin"]) progress["admin"] = emptyProgress("admin");
   if (!progress["guest"]) progress["guest"] = emptyProgress("guest");
 
@@ -64,7 +74,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (password.length < 6) return jsonError(res, 400, "密码至少 6 位");
     if (!isEmail(email)) return jsonError(res, 400, "邮箱格式不正确");
     if (users.some((u) => u.email.toLowerCase() === email)) {
-      return jsonError(res, 409, "该邮箱已注册");
+      return jsonError(res, 409, "该邮箱已在本站注册");
+    }
+
+    const challengeKey = siteBucket(site, `verification:${email}`);
+    const challenge = await readBucket<EmailChallenge | null>(challengeKey, null);
+    const code = typeof body.code === "string" ? body.code.trim() : "";
+    if (!challenge || Date.now() > challenge.expiresAt) {
+      return jsonError(res, 400, "验证码已过期，请重新获取");
+    }
+    if (challenge.attempts >= 5) {
+      return jsonError(res, 400, "验证码错误次数过多，请重新获取");
+    }
+    if (!code || challenge.codeHash !== verificationCodeHash(site, email, code)) {
+      challenge.attempts += 1;
+      await writeBucket(challengeKey, challenge);
+      return jsonError(res, 400, "验证码不正确");
     }
 
     const langs = Array.isArray(body.preferredLangs)
@@ -83,8 +108,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     users = [...users, newUser];
     progress[newUser.id] = emptyProgress(newUser.id);
-    await writeBucket("users", users);
-    await writeBucket("progress", progress);
+    await writeBucket(usersKey, users);
+    await writeBucket(progressKey, progress);
+    await writeBucket(challengeKey, null);
     return jsonOk(res, { me: newUser, myProgress: progress[newUser.id] });
   }
 

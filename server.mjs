@@ -8,7 +8,8 @@ import http from "node:http";
 import { readFile, writeFile, mkdir, rename } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, randomBytes, randomInt } from "node:crypto";
+import { createTransport } from "nodemailer";
 
 const DIST = join(import.meta.dirname, "dist");
 const PORT = process.env.PORT || 5180;
@@ -21,6 +22,45 @@ const GITHUB_BRANCH = process.env.GITHUB_DATA_BRANCH || "cloud-data";
 const GITHUB_PATH = process.env.GITHUB_DATA_PATH || "linguaverse.json";
 const USE_GITHUB = Boolean(process.env.GITHUB_TOKEN && process.env.DATA_ENCRYPTION_KEY);
 const DATA_URL = `https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_PATH}`;
+
+function normalizeSite(value) {
+  return value === "math" ? "math" : "language";
+}
+
+function siteBucket(site, key) {
+  return site === "math" ? `math:${key}` : key;
+}
+
+function verificationCodeHash(site, email, code) {
+  return sha256Hex(`${site}:${email}:${code}:${process.env.EMAIL_CODE_PEPPER ?? ""}`);
+}
+
+async function sendVerificationEmail(site, email, code) {
+  const user = process.env.SMTP_USER;
+  const pass = process.env.SMTP_PASS;
+  if (!user || !pass) throw new Error("SMTP is not configured");
+  const brand = site === "math" ? "MathVerse 数学站" : "LinguaVerse 语言站";
+  const transporter = createTransport({
+    host: process.env.SMTP_HOST || "smtp.163.com",
+    port: Number(process.env.SMTP_PORT || 465),
+    secure: process.env.SMTP_SECURE !== "false",
+    auth: { user, pass },
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
+  });
+  try {
+    await transporter.sendMail({
+      from: process.env.SMTP_FROM || user,
+      to: email,
+      subject: `${brand}注册验证码：${code}`,
+      text: `你的${brand}注册验证码是 ${code}，10 分钟内有效。两站账号相互独立，请不要把验证码告诉他人。`,
+      html: `<div style="font-family:sans-serif;line-height:1.7"><h2>${brand}</h2><p>你的注册验证码是：</p><p style="font-size:32px;font-weight:700;letter-spacing:8px">${code}</p><p>10 分钟内有效。两站账号相互独立，请不要把验证码告诉他人。</p></div>`,
+    });
+  } finally {
+    transporter.close();
+  }
+}
 
 function encrypt(values) {
   const iv = randomBytes(12);
@@ -188,7 +228,8 @@ function readCredentials(req, body) {
   const password = typeof body.password === "string" ? body.password : query.get("password") || "";
   const auth = typeof body.auth === "string" ? body.auth : query.get("auth") || "";
   if (!email || (!password && !auth)) return null;
-  return { email, password: password || undefined, auth: auth || undefined };
+  const site = normalizeSite(body.site ?? query.get("site"));
+  return { email, password: password || undefined, auth: auth || undefined, site };
 }
 
 // 明文密码校验：同时兼容 SHA-256 摘要与旧版哈希。
@@ -197,13 +238,15 @@ function verifyWithPassword(users, email, password) {
 }
 
 // Seeds built-ins and returns whether the snapshot changed.
-function seedStore(data) {
-  const users = Array.isArray(data[KV_PREFIX + "users"]) ? data[KV_PREFIX + "users"] : [];
-  const progress = data[KV_PREFIX + "progress"] && typeof data[KV_PREFIX + "progress"] === "object" ? data[KV_PREFIX + "progress"] : {};
+function seedStore(data, site) {
+  const usersKey = KV_PREFIX + siteBucket(site, "users");
+  const progressKey = KV_PREFIX + siteBucket(site, "progress");
+  const users = Array.isArray(data[usersKey]) ? data[usersKey] : [];
+  const progress = data[progressKey] && typeof data[progressKey] === "object" ? data[progressKey] : {};
   const { users: finalUsers, added } = ensureBuiltins(users);
   let changed = added;
-  data[KV_PREFIX + "users"] = finalUsers;
-  data[KV_PREFIX + "progress"] = progress;
+  data[usersKey] = finalUsers;
+  data[progressKey] = progress;
   if (!progress["admin"]) { progress["admin"] = emptyProgress("admin"); changed = true; }
   if (!progress["guest"]) { progress["guest"] = emptyProgress("guest"); changed = true; }
   return changed;
@@ -218,12 +261,16 @@ async function handleSync(req, res) {
   }
   const body = await readBody(req);
   const action = body.action === "register" ? "register" : "login";
+  const site = normalizeSite(body.site);
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   if (!email) return json(res, 400, { ok: false, error: "请填写邮箱" });
 
-  const values = await mutateStore(seedStore);
-  const users = Array.isArray(values[KV_PREFIX + "users"]) ? values[KV_PREFIX + "users"] : [];
-  const progress = values[KV_PREFIX + "progress"] && typeof values[KV_PREFIX + "progress"] === "object" ? values[KV_PREFIX + "progress"] : {};
+  const usersKey = KV_PREFIX + siteBucket(site, "users");
+  const progressKey = KV_PREFIX + siteBucket(site, "progress");
+  const challengeKey = KV_PREFIX + siteBucket(site, `verification:${email}`);
+  const values = await mutateStore((data) => seedStore(data, site));
+  const users = Array.isArray(values[usersKey]) ? values[usersKey] : [];
+  const progress = values[progressKey] && typeof values[progressKey] === "object" ? values[progressKey] : {};
 
   if (action === "register") {
     const password = typeof body.password === "string" ? body.password : "";
@@ -231,7 +278,20 @@ async function handleSync(req, res) {
     if (!name || !password) return json(res, 400, { ok: false, error: "请完整填写信息" });
     if (password.length < 6) return json(res, 400, { ok: false, error: "密码至少 6 位" });
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(res, 400, { ok: false, error: "邮箱格式不正确" });
-    if (users.some(u => u.email.toLowerCase() === email)) return json(res, 409, { ok: false, error: "该邮箱已注册" });
+    if (users.some(u => u.email.toLowerCase() === email)) return json(res, 409, { ok: false, error: "该邮箱已在本站注册" });
+
+    const challenge = values[challengeKey];
+    const code = typeof body.code === "string" ? body.code.trim() : "";
+    if (!challenge || Date.now() > challenge.expiresAt) return json(res, 400, { ok: false, error: "验证码已过期，请重新获取" });
+    if (challenge.attempts >= 5) return json(res, 400, { ok: false, error: "验证码错误次数过多，请重新获取" });
+    if (!code || challenge.codeHash !== verificationCodeHash(site, email, code)) {
+      await mutateStore((data) => {
+        const current = data[challengeKey];
+        if (current) current.attempts = (current.attempts || 0) + 1;
+        return Boolean(current);
+      });
+      return json(res, 400, { ok: false, error: "验证码不正确" });
+    }
 
     const langs = Array.isArray(body.preferredLangs) ? body.preferredLangs.filter(l => typeof l === "string" && ALL_LANGS.includes(l)) : [];
     const newUser = {
@@ -246,12 +306,13 @@ async function handleSync(req, res) {
     };
     const newProgress = emptyProgress(newUser.id);
     await mutateStore((data) => {
-      const list = Array.isArray(data[KV_PREFIX + "users"]) ? data[KV_PREFIX + "users"] : [];
+      const list = Array.isArray(data[usersKey]) ? data[usersKey] : [];
       list.push(newUser);
-      data[KV_PREFIX + "users"] = list;
-      const all = data[KV_PREFIX + "progress"] && typeof data[KV_PREFIX + "progress"] === "object" ? data[KV_PREFIX + "progress"] : {};
+      data[usersKey] = list;
+      const all = data[progressKey] && typeof data[progressKey] === "object" ? data[progressKey] : {};
       all[newUser.id] = newProgress;
-      data[KV_PREFIX + "progress"] = all;
+      data[progressKey] = all;
+      delete data[challengeKey];
       return true;
     });
     return json(res, 200, { ok: true, data: { me: newUser, myProgress: newProgress } });
@@ -269,13 +330,55 @@ async function handleSync(req, res) {
   return json(res, 200, { ok: true, data });
 }
 
+async function handleVerification(req, res) {
+  if (req.method !== "POST") return json(res, 405, { ok: false, error: "method not allowed" });
+  const body = await readBody(req);
+  const site = normalizeSite(body.site);
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(res, 400, { ok: false, error: "邮箱格式不正确" });
+
+  const usersKey = KV_PREFIX + siteBucket(site, "users");
+  const challengeKey = KV_PREFIX + siteBucket(site, `verification:${email}`);
+  const values = await mutateStore((data) => seedStore(data, site));
+  const users = Array.isArray(values[usersKey]) ? values[usersKey] : [];
+  if (users.some((u) => u.email.toLowerCase() === email)) {
+    return json(res, 409, { ok: false, error: "该邮箱已在本站注册，请直接登录" });
+  }
+  const previous = values[challengeKey];
+  const elapsed = previous ? Date.now() - previous.sentAt : Infinity;
+  if (elapsed < 60000) {
+    return json(res, 429, { ok: false, error: `请在 ${Math.ceil((60000 - elapsed) / 1000)} 秒后重新发送` });
+  }
+
+  const code = String(randomInt(1000000)).padStart(6, "0");
+  try {
+    await sendVerificationEmail(site, email, code);
+  } catch (error) {
+    console.error("Verification email failed:", error.message);
+    return json(res, 502, { ok: false, error: "验证码发送失败，请稍后重试或联系管理员" });
+  }
+
+  await mutateStore((data) => {
+    data[challengeKey] = {
+      codeHash: verificationCodeHash(site, email, code),
+      sentAt: Date.now(),
+      expiresAt: Date.now() + 10 * 60 * 1000,
+      attempts: 0,
+    };
+    return true;
+  });
+  return json(res, 200, { ok: true, data: { sent: true, expiresIn: 600 } });
+}
+
 async function handleStore(req, res) {
   const body = req.method === "POST" ? await readBody(req) : {};
   const cred = readCredentials(req, body);
   if (!cred) return json(res, 401, { ok: false, error: "authentication required" });
 
-  const values = await mutateStore(seedStore);
-  const users = Array.isArray(values[KV_PREFIX + "users"]) ? values[KV_PREFIX + "users"] : [];
+  const usersKey = KV_PREFIX + siteBucket(cred.site, "users");
+  const progressKey = KV_PREFIX + siteBucket(cred.site, "progress");
+  const values = await mutateStore((data) => seedStore(data, cred.site));
+  const users = Array.isArray(values[usersKey]) ? values[usersKey] : [];
   const me = cred.password ? verifyWithPassword(users, cred.email, cred.password) : verifyUser(users, cred.email, cred.auth || "");
   if (!me) return json(res, 401, { ok: false, error: "invalid credentials" });
   if (me.banned) return json(res, 403, { ok: false, error: "account banned" });
@@ -287,7 +390,7 @@ async function handleStore(req, res) {
     if ((key === "users" || key === "progress") && !me.isAdmin) {
       return json(res, 403, { ok: false, error: "forbidden" });
     }
-    return json(res, 200, { ok: true, data: { key, value: values[KV_PREFIX + key] ?? null } });
+    return json(res, 200, { ok: true, data: { key, value: values[KV_PREFIX + siteBucket(cred.site, key)] ?? null } });
   }
 
   if (req.method === "POST") {
@@ -296,14 +399,14 @@ async function handleStore(req, res) {
 
     if (key === "users") {
       await mutateStore((data) => {
-        const stored = Array.isArray(data[KV_PREFIX + "users"]) ? data[KV_PREFIX + "users"] : [];
+        const stored = Array.isArray(data[usersKey]) ? data[usersKey] : [];
         if (me.isAdmin) {
           if (!Array.isArray(value)) return false;
           const cleaned = value.filter(u => u && typeof u === "object" && typeof u.id === "string" && typeof u.email === "string");
-          data[KV_PREFIX + "users"] = ensureBuiltins(cleaned).users;
+          data[usersKey] = ensureBuiltins(cleaned).users;
         } else {
           const incoming = Array.isArray(value) ? value.find(u => u && u.id === me.id) : value;
-          data[KV_PREFIX + "users"] = stored.map(u => (u.id === me.id ? mergeProfile(u, incoming) : u));
+          data[usersKey] = stored.map(u => (u.id === me.id ? mergeProfile(u, incoming) : u));
         }
         return true;
       });
@@ -312,13 +415,13 @@ async function handleStore(req, res) {
 
     if (key === "progress") {
       await mutateStore((data) => {
-        const stored = data[KV_PREFIX + "progress"] && typeof data[KV_PREFIX + "progress"] === "object" ? data[KV_PREFIX + "progress"] : {};
+        const stored = data[progressKey] && typeof data[progressKey] === "object" ? data[progressKey] : {};
         if (me.isAdmin) {
-          data[KV_PREFIX + "progress"] = value && typeof value === "object" ? value : {};
+          data[progressKey] = value && typeof value === "object" ? value : {};
         } else {
           const mine = value && typeof value === "object" ? value[me.id] : null;
           if (mine) stored[me.id] = mine;
-          data[KV_PREFIX + "progress"] = stored;
+          data[progressKey] = stored;
         }
         return true;
       });
@@ -327,7 +430,7 @@ async function handleStore(req, res) {
 
     // Other buckets (community posts, etc.) only require a valid login.
     await mutateStore((data) => {
-      data[KV_PREFIX + key] = value ?? null;
+      data[KV_PREFIX + siteBucket(cred.site, key)] = value ?? null;
       return true;
     });
     return json(res, 200, { ok: true, data: { key, saved: true } });
@@ -414,6 +517,10 @@ const server = http.createServer(async (req, res) => {
     if (path === "/api/store") {
       if (req.method === "OPTIONS") { setCORS(res); res.writeHead(204); res.end(); return; }
       return await handleStore(req, res);
+    }
+    if (path === "/api/verification") {
+      if (req.method === "OPTIONS") { setCORS(res); res.writeHead(204); res.end(); return; }
+      return await handleVerification(req, res);
     }
     if (path === "/api/health") {
       if (req.method === "OPTIONS") { setCORS(res); res.writeHead(204); res.end(); return; }

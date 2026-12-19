@@ -7,6 +7,28 @@ import { createHash } from "node:crypto";
 // All 9 supported languages, kept in sync with src/data/languages.ts
 export const ALL_LANGS = ["en", "ja", "ko", "fr", "de", "es", "it", "pt", "ru"];
 
+export type SiteKind = "language" | "math";
+
+export function normalizeSite(value: unknown): SiteKind {
+  return value === "math" ? "math" : "language";
+}
+
+// 语言站沿用旧 key 保留现有用户；数学站使用独立命名空间。
+export function siteBucket(site: SiteKind, key: string): string {
+  return site === "math" ? `math:${key}` : key;
+}
+
+export interface EmailChallenge {
+  codeHash: string;
+  sentAt: number;
+  expiresAt: number;
+  attempts: number;
+}
+
+export function verificationCodeHash(site: SiteKind, email: string, code: string): string {
+  return sha256Hex(`${site}:${email}:${code}:${process.env.EMAIL_CODE_PEPPER ?? ""}`);
+}
+
 export interface User {
   id: string;
   name: string;

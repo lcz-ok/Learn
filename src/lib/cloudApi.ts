@@ -4,6 +4,7 @@
 
 import { STORAGE_KEYS } from "./storage";
 import type { Progress, User } from "../context/AppContext";
+import { ACTIVE_SITE } from "./site";
 
 export interface CloudSession {
   me: User;
@@ -104,7 +105,7 @@ export async function cloudLogin(email: string, password: string): Promise<Cloud
   const res = await request<CloudSession>("/api/sync", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "login", email, password }),
+    body: JSON.stringify({ action: "login", email, password, site: ACTIVE_SITE }),
   });
   if (res.ok && res.data?.me) return { ok: true, session: res.data };
   // An older API deployment returns the legacy payload without `me`.
@@ -118,15 +119,25 @@ export async function cloudRegister(data: {
   password: string;
   preferredLangs: string[];
   goal: string;
+  code: string;
 }): Promise<CloudAuthResult> {
   const res = await request<CloudSession>("/api/sync", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "register", ...data }),
+    body: JSON.stringify({ action: "register", ...data, site: ACTIVE_SITE }),
   });
   if (res.ok && res.data?.me) return { ok: true, session: res.data };
   if (res.ok) return { ok: false, error: "云端服务正在更新，请稍后重试", offline: true };
   return { ok: false, error: res.error ?? "注册失败", offline: res.status === 0 };
+}
+
+export async function cloudSendVerificationCode(email: string): Promise<{ ok: boolean; error?: string }> {
+  const res = await request<{ sent: boolean; expiresIn: number }>("/api/verification", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, site: ACTIVE_SITE }),
+  });
+  return res.ok ? { ok: true } : { ok: false, error: res.error ?? "验证码发送失败" };
 }
 
 // Pull the signed-in account's data. Admins also receive the full snapshot.
@@ -136,7 +147,7 @@ export async function cloudPullAll(): Promise<CloudSession | null> {
   const res = await request<CloudSession>("/api/sync", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: creds.email, auth: creds.auth }),
+    body: JSON.stringify({ email: creds.email, auth: creds.auth, site: ACTIVE_SITE }),
   });
   // Ignore incompatible responses (e.g. an older API deployment).
   return res.ok && res.data?.me ? res.data : null;
@@ -149,7 +160,7 @@ export async function cloudPushKey<T>(key: string, value: T): Promise<boolean> {
   const resp = await request<{ saved?: boolean }>("/api/store", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ key, value, email: creds.email, auth: creds.auth }),
+    body: JSON.stringify({ key, value, email: creds.email, auth: creds.auth, site: ACTIVE_SITE }),
   });
   return !!resp.data?.saved;
 }

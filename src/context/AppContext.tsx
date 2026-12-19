@@ -4,11 +4,12 @@ import type { LangCode, UserStats } from "../data/types";
 import { ACHIEVEMENTS } from "../data/achievements";
 import { ALL_LANG_CODES } from "../data/languages";
 import { COURSES } from "../data/courses";
-import { load, save, remove, STORAGE_KEYS, hashPassword, passwordCredential, uid, setCloudSyncReady, verifyPassword } from "../lib/storage";
+import { load, save, remove, STORAGE_KEYS, passwordCredential, setCloudSyncReady } from "../lib/storage";
 import { cloudLogin, cloudRegister, cloudPullAll, clearCloudCredentials, loadCloudCredentials, setCloudCredentials } from "../lib/cloudApi";
 import type { CloudCredentials } from "../lib/cloudApi";
 import { buildPersonalizedPath } from "../lib/recommend";
 import type { LearningPath } from "../lib/recommend";
+import { ACTIVE_SITE } from "../lib/site";
 
 export interface User {
   id: string;
@@ -116,6 +117,7 @@ interface RegisterData {
   name: string;
   email: string;
   password: string;
+  code: string;
 }
 
 interface AppContextValue {
@@ -142,6 +144,17 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 // Avatar options available for users to pick in their profile
 export const AVATARS = ["🐱", "🐼", "🦊", "🐧", "🦉", "🐰", "🐯", "🦁", "🐨", "🐸", "🐻", "🐹", "🦄", "🐲", "🦋"];
+
+// 两站账号拆分只执行一次：清掉数学站从旧共用账号继承的本机状态。
+const ACCOUNT_ISOLATION_KEY = "lv.accountIsolation.v1";
+function prepareSiteAccounts(): void {
+  if (load<boolean>(ACCOUNT_ISOLATION_KEY, false)) return;
+  if (ACTIVE_SITE === "math") {
+    for (const key of Object.values(STORAGE_KEYS)) remove(key);
+  }
+  save(ACCOUNT_ISOLATION_KEY, true);
+}
+prepareSiteAccounts();
 
 // 7-day auto-login duration
 const REMEMBER_DAYS = 7;
@@ -286,44 +299,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const register: AppContextValue["register"] = async (data) => {
     const email = data.email.trim().toLowerCase();
-    if (!email || !data.password || !data.name.trim()) {
-      return { ok: false, error: "请完整填写信息" };
-    }
-    if (users.some((u) => u.email === email)) {
-      return { ok: false, error: "该邮箱已注册" };
+    if (!email || !data.password || !data.name.trim() || !data.code.trim()) {
+      return { ok: false, error: "请完整填写信息和邮箱验证码" };
     }
 
-    // 账号必须在云端创建，否则换设备后无法登录；服务器不可用时退回本地注册。
+    // 注册必须经过云端验证码校验，不能在网络失败时绕过。
     const res = await cloudRegister({
       name: data.name.trim(),
       email,
       password: data.password,
       preferredLangs: data.preferredLangs,
       goal: data.goal,
+      code: data.code.trim(),
     });
-
-    let newUser: User;
-    let newProgress: Progress;
-    if (res.ok && res.session) {
-      newUser = res.session.me;
-      newProgress = res.session.myProgress;
-      setUsers((prev) => ensureBuiltinAccounts([...prev.filter((u) => u.id !== newUser.id), newUser]));
-    } else {
-      if (!res.offline) return { ok: false, error: res.error ?? "注册失败" };
-      newUser = {
-        id: uid("u"),
-        name: data.name.trim(),
-        email,
-        passwordHash: hashPassword(data.password),
-        avatar: AVATARS[users.length % AVATARS.length],
-        preferredLangs: data.preferredLangs.length ? data.preferredLangs : ["en"],
-        goal: data.goal || "日常交流",
-        createdAt: Date.now(),
-      };
-      newProgress = emptyProgress(newUser.id);
-      setUsers((prev) => [...prev, newUser]);
+    if (!res.ok || !res.session) {
+      return { ok: false, error: res.offline ? "网络不可用，无法完成邮箱验证" : res.error ?? "注册失败" };
     }
 
+    const newUser = res.session.me;
+    const newProgress = res.session.myProgress;
+    setUsers((prev) => ensureBuiltinAccounts([...prev.filter((u) => u.id !== newUser.id), newUser]));
     setAllProgress((prev) => ({ ...prev, [newUser.id]: newProgress }));
     const creds = { email, auth: passwordCredential(newUser.passwordHash, data.password) };
     setCloudCredentials(creds);
@@ -334,31 +329,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const login: AppContextValue["login"] = async (email, password, remember = false) => {
     const normalized = email.trim().toLowerCase();
-    const local = users.find((u) => u.email === normalized);
-    let target: User | null = null;
-
-    if (local && verifyPassword(local.passwordHash, password)) {
-      if (local.banned) return { ok: false, error: "该账号已被封禁，请联系管理员" };
-      target = local;
-    } else {
-      // 本机没有该账号（新设备）或本地记录过期时，交给服务器验证
-      const res = await cloudLogin(normalized, password);
-      if (!res.ok || !res.session) {
-        if (local) return { ok: false, error: "密码错误" };
-        return { ok: false, error: res.offline ? "用户不存在或网络不可用" : res.error ?? "登录失败" };
-      }
-      const session = res.session;
-      target = session.me;
-      setUsers((prev) => ensureBuiltinAccounts(session.users ?? [...prev.filter((u) => u.id !== session.me.id), session.me]));
-      setAllProgress((prev) =>
-        session.users && session.progress
-          ? session.progress
-          : { ...prev, [session.me.id]: { ...(prev[session.me.id] ?? emptyProgress(session.me.id)), ...session.myProgress } }
-      );
+    // 必须按当前站点向云端验证，不能拿另一站留下的本机账号直接登录。
+    const res = await cloudLogin(normalized, password);
+    if (!res.ok || !res.session) {
+      return { ok: false, error: res.offline ? "网络不可用，请稍后重试" : res.error ?? "登录失败" };
     }
+    const session = res.session;
+    const signedIn = session.me;
+    setUsers((prev) => ensureBuiltinAccounts(session.users ?? [...prev.filter((u) => u.id !== signedIn.id), signedIn]));
+    setAllProgress((prev) =>
+      session.users && session.progress
+        ? session.progress
+        : { ...prev, [signedIn.id]: { ...(prev[signedIn.id] ?? emptyProgress(signedIn.id)), ...session.myProgress } }
+    );
 
-    if (!target) return { ok: false, error: "登录失败" };
-    const signedIn = target;
     const creds = { email: signedIn.email, auth: passwordCredential(signedIn.passwordHash, password) };
     setCloudCredentials(creds);
     setSessionAuth(creds);

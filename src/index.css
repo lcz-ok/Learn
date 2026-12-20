@@ -26,6 +26,13 @@ body {
   background-attachment: fixed;
 }
 
+/* 数学站主题色：黄色 / 琥珀色 */
+body.site-math {
+  background-image:
+    radial-gradient(60rem 60rem at 110% -10%, rgba(245, 158, 11, 0.2), transparent 60%),
+    radial-gradient(50rem 50rem at -10% 110%, rgba(250, 204, 21, 0.14), transparent 60%);
+}
+
 @layer components {
   .card {
     @apply rounded-2xl border border-white/10 bg-white/5 backdrop-blur-xl shadow-card;

@@ -35,7 +35,7 @@ export function MathStagePage() {
       <header className="sticky top-0 z-40 border-b border-white/10 bg-ink-900/70 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-4">
           <Link to="/math" className="flex items-center gap-2">
-            <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-500 text-lg shadow-glow">
+            <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 text-lg shadow-glow">
               π
             </div>
             <span className="text-lg font-extrabold">MathVerse</span>
@@ -72,9 +72,9 @@ export function MathStagePage() {
               <div className="w-full rounded-xl border border-white/10 bg-white/5 p-4 sm:w-48">
                 <div className="flex items-baseline justify-between">
                   <span className="text-xs text-slate-400">本阶段进度</span>
-                  <span className="text-lg font-black text-emerald-300">{Math.round(pct)}%</span>
+                  <span className="text-lg font-black text-amber-300">{Math.round(pct)}%</span>
                 </div>
-                <ProgressBar value={pct} className="mt-2" gradient="from-emerald-500 to-cyan-500" />
+                <ProgressBar value={pct} className="mt-2" gradient="from-amber-500 to-orange-500" />
                 <div className="mt-2 text-xs text-slate-400">{done} / {stage.lessons.length} 节已完成</div>
               </div>
             </div>
@@ -88,7 +88,7 @@ export function MathStagePage() {
               <Link
                 key={lesson.id}
                 to={`/math/lesson/${lesson.id}`}
-                className="card group flex items-center gap-4 p-4 transition hover:-translate-y-0.5 hover:border-emerald-400/30 sm:p-5"
+                className="card group flex items-center gap-4 p-4 transition hover:-translate-y-0.5 hover:border-amber-400/30 sm:p-5"
               >
                 <div
                   className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl text-sm font-black ${
@@ -110,7 +110,7 @@ export function MathStagePage() {
                     <span>✏️ {lesson.exercises.length} 道练习</span>
                   </div>
                 </div>
-                <span className="hidden shrink-0 text-slate-500 transition group-hover:translate-x-1 group-hover:text-emerald-300 sm:block">→</span>
+                <span className="hidden shrink-0 text-slate-500 transition group-hover:translate-x-1 group-hover:text-amber-300 sm:block">→</span>
               </Link>
             );
           })}

@@ -2,6 +2,8 @@
 // Uses @vercel/kv when the environment is wired; otherwise gracefully degrades.
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { kv } from "./kv";
+import { siteKvPrefix } from "./auth";
+import type { SiteKind } from "./auth";
 
 export const KV_PREFIX = "lv:";
 
@@ -42,6 +44,27 @@ export async function readBucket<T>(key: string, fallback: T): Promise<T> {
 export async function writeBucket<T>(key: string, value: T): Promise<void> {
   try {
     await kv.set(`${KV_PREFIX}${key}`, JSON.stringify(value));
+  } catch {
+    // swallow — KV may be down; next request will retry
+  }
+}
+
+// ---------- 按站点隔离的 bucket ----------
+// 语言站继续使用历史命名空间 "lv:"（老账号与进度原样保留），
+// 数学站使用独立的 "mv:"，同一个邮箱可以在两个站各注册一次。
+export async function readSiteBucket<T>(site: SiteKind, key: string, fallback: T): Promise<T> {
+  try {
+    const raw = await kv.get<string>(`${siteKvPrefix(site)}${key}`);
+    if (!raw) return fallback;
+    return JSON.parse(raw as unknown as string) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+export async function writeSiteBucket<T>(site: SiteKind, key: string, value: T): Promise<void> {
+  try {
+    await kv.set(`${siteKvPrefix(site)}${key}`, JSON.stringify(value));
   } catch {
     // swallow — KV may be down; next request will retry
   }

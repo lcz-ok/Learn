@@ -7,6 +7,28 @@ import { createHash } from "node:crypto";
 // All 9 supported languages, kept in sync with src/data/languages.ts
 export const ALL_LANGS = ["en", "ja", "ko", "fr", "de", "es", "it", "pt", "ru"];
 
+// 两个站的账号完全独立：语言站沿用历史 "lv:" 命名空间，数学站使用新的 "mv:"。
+export type SiteKind = "language" | "math";
+
+export function normalizeSite(value: unknown): SiteKind {
+  return value === "math" ? "math" : "language";
+}
+
+export function siteKvPrefix(site: SiteKind): string {
+  return site === "math" ? "mv:" : "lv:";
+}
+
+export interface VerifyCodeEntry {
+  hash: string;
+  expiresAt: number;
+  sentAt: number;
+  attempts: number;
+}
+
+export function hashCode(email: string, code: string): string {
+  return sha256Hex(`${email}|${code}`);
+}
+
 export interface User {
   id: string;
   name: string;

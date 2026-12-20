@@ -1,5 +1,6 @@
 // MathVerse 课程数据：初一 → 高三 → 高等数学 → 进阶专题（算 π / 欧拉公式）
 // 公式里的 ^{...} 表示上标、_{...} 表示下标，由 MathText 组件渲染。
+import { MATH_EXTRA_LESSONS } from "./math-extra";
 
 export type MathStageId =
   | "g7"
@@ -70,7 +71,7 @@ const g7: MathStage = {
   subtitle: "Grade 7",
   description: "有理数、整式、一元一次方程与几何入门，打牢整个中学数学的地基。",
   icon: "🔢",
-  gradient: "from-emerald-500 to-teal-500",
+  gradient: "from-amber-500 to-yellow-500",
   level: "初中",
   tags: ["有理数", "整式", "方程", "几何入门"],
   lessons: [
@@ -638,7 +639,7 @@ const g9: MathStage = {
   subtitle: "Grade 9",
   description: "一元二次方程、二次函数、圆与锐角三角函数，中考核心全部拿下。",
   icon: "📊",
-  gradient: "from-cyan-500 to-emerald-500",
+  gradient: "from-yellow-500 to-amber-500",
   level: "初中",
   tags: ["一元二次方程", "二次函数", "圆", "三角函数"],
   lessons: [
@@ -2356,7 +2357,11 @@ const advanced: MathStage = {
   ],
 };
 
-export const MATH_STAGES: MathStage[] = [g7, g8, g9, g10, g11, g12, calc, advanced];
+// 每个阶段在原有课程后追加扩展课程（见 math-extra.ts）
+export const MATH_STAGES: MathStage[] = [g7, g8, g9, g10, g11, g12, calc, advanced].map((stage) => ({
+  ...stage,
+  lessons: [...stage.lessons, ...(MATH_EXTRA_LESSONS[stage.id] ?? [])],
+}));
 
 export const getMathStage = (id: string): MathStage | null =>
   MATH_STAGES.find((s) => s.id === id) ?? null;

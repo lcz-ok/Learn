@@ -5,12 +5,13 @@
 // Regular users may only read/write their own profile and progress; the
 // administrator may write the full snapshot. Anonymous calls are rejected.
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { cors, handleOptions, jsonError, jsonOk, readBucket, writeBucket } from "../lib-server/shared";
+import { cors, handleOptions, jsonError, jsonOk, readSiteBucket, writeSiteBucket } from "../lib-server/shared";
 import {
   type Progress,
   type User,
   ensureBuiltins,
   mergeProfile,
+  normalizeSite,
   verifyUser,
   verifyWithPassword,
 } from "../lib-server/auth";
@@ -42,12 +43,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const body = (req.body ?? {}) as Record<string, unknown>;
   const cred = readCredentials(req, body);
   if (!cred) return jsonError(res, 401, "authentication required");
+  const site = normalizeSite(body.site ?? firstString(req.query.site));
 
-  let users = (await readBucket<unknown>("users", [])) as User[];
+  let users = (await readSiteBucket<unknown>(site, "users", [])) as User[];
   if (!Array.isArray(users)) users = [];
   const { users: built, added } = ensureBuiltins(users);
   users = built;
-  if (added) await writeBucket("users", users);
+  if (added) await writeSiteBucket(site, "users", users);
 
   const me = cred.password
     ? verifyWithPassword(users, cred.email, cred.password)
@@ -58,16 +60,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === "GET") {
     const key = firstString(req.query.key);
     if (!key) return jsonError(res, 400, "missing key");
+    if (key === "codes") return jsonError(res, 403, "forbidden");
     if ((key === "users" || key === "progress") && !me.isAdmin) {
       return jsonError(res, 403, "forbidden");
     }
-    const value = await readBucket<unknown>(key, null);
+    const value = await readSiteBucket<unknown>(site, key, null);
     return jsonOk(res, { key, value });
   }
 
   if (req.method === "POST") {
     const key = firstString(body.key);
     if (!key) return jsonError(res, 400, "missing key");
+    // 验证码只能由 /api/sync 写入，禁止通过通用存储接口覆盖。
+    if (key === "codes") return jsonError(res, 403, "forbidden");
     const value = body.value;
 
     if (key === "users") {
@@ -77,34 +82,34 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           (u): u is User => !!u && typeof u === "object" && typeof (u as User).id === "string" && typeof (u as User).email === "string"
         );
         const { users: withBuiltins } = ensureBuiltins(cleaned);
-        await writeBucket("users", withBuiltins);
+        await writeSiteBucket(site, "users", withBuiltins);
       } else {
-        const stored = (await readBucket<unknown>("users", [])) as User[];
+        const stored = (await readSiteBucket<unknown>(site, "users", [])) as User[];
         const list = Array.isArray(stored) ? stored : [];
         // The client pushes the whole list; only take this user's own entry.
         const incomingSelf = Array.isArray(value)
           ? (value as User[]).find((u) => u && u.id === me.id)
           : value;
-        await writeBucket("users", list.map((u) => (u.id === me.id ? mergeProfile(u, incomingSelf) : u)));
+        await writeSiteBucket(site, "users", list.map((u) => (u.id === me.id ? mergeProfile(u, incomingSelf) : u)));
       }
       return jsonOk(res, { key, saved: true });
     }
 
     if (key === "progress") {
       if (me.isAdmin) {
-        await writeBucket("progress", value ?? {});
+        await writeSiteBucket(site, "progress", value ?? {});
       } else {
-        const stored = (await readBucket<unknown>("progress", {})) as Record<string, Progress>;
+        const stored = (await readSiteBucket<unknown>(site, "progress", {})) as Record<string, Progress>;
         const list = stored && typeof stored === "object" ? stored : {};
         const mine = value && typeof value === "object" ? (value as Record<string, Progress>)[me.id] : null;
         if (mine) list[me.id] = mine;
-        await writeBucket("progress", list);
+        await writeSiteBucket(site, "progress", list);
       }
       return jsonOk(res, { key, saved: true });
     }
 
     // Other buckets (community posts, etc.) only require a valid login.
-    await writeBucket(key, value ?? null);
+    await writeSiteBucket(site, key, value ?? null);
     return jsonOk(res, { key, saved: true });
   }
 

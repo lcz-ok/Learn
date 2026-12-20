@@ -21,7 +21,7 @@ export function MathHome() {
       <header className="sticky top-0 z-40 border-b border-white/10 bg-ink-900/70 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
           <Link to="/math" className="flex items-center gap-2">
-            <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-500 text-lg shadow-glow">
+            <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 text-lg shadow-glow">
               π
             </div>
             <span className="text-lg font-extrabold">MathVerse</span>
@@ -38,7 +38,7 @@ export function MathHome() {
             {user ? (
               <>
                 {user.isAdmin && (
-                  <Link to="/math/admin/users" className="hidden rounded-lg px-3 py-2 text-sm font-semibold text-emerald-200 hover:bg-white/5 sm:block">
+                  <Link to="/math/admin/users" className="hidden rounded-lg px-3 py-2 text-sm font-semibold text-amber-200 hover:bg-white/5 sm:block">
                     用户管理
                   </Link>
                 )}
@@ -61,14 +61,14 @@ export function MathHome() {
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div className="mx-auto max-w-6xl px-4 pb-16 pt-16 text-center sm:pt-24">
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-500/10 px-4 py-1.5 text-xs font-semibold text-emerald-200">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-amber-400/20 bg-amber-500/10 px-4 py-1.5 text-xs font-semibold text-amber-200">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-amber-400" />
             初一 → 高等数学 · 完整 {MATH_STATS.lessons} 节 · 免费学习
           </div>
           <h1 className="text-4xl font-black leading-tight tracking-tight sm:text-6xl">
             数学不是天赋
             <br />
-            <span className="bg-gradient-to-r from-emerald-300 via-cyan-300 to-emerald-300 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-amber-300 via-orange-300 to-amber-300 bg-clip-text text-transparent">
               是可以拆解的逻辑
             </span>
           </h1>
@@ -77,7 +77,7 @@ export function MathHome() {
             每节课都有概念讲解、核心公式、例题步骤与随堂练习，学完就能用。
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <Link to="/math/lesson/g7-numbers" className="btn bg-gradient-to-r from-emerald-500 to-cyan-500 px-6 py-3 text-base text-white shadow-glow">
+            <Link to="/math/lesson/g7-numbers" className="btn bg-gradient-to-r from-amber-500 to-orange-500 px-6 py-3 text-base text-white shadow-glow">
               从第一课开始 →
             </Link>
             <Link to="/math/lesson/adv-pi-series" className="btn-ghost px-6 py-3 text-base">看怎么算 π</Link>
@@ -91,7 +91,7 @@ export function MathHome() {
               { value: `${MATH_STATS.exercises}+`, label: "随堂练习" },
             ].map((s) => (
               <div key={s.label} className="card p-4">
-                <div className="text-2xl font-black text-emerald-300">{s.value}</div>
+                <div className="text-2xl font-black text-amber-300">{s.value}</div>
                 <div className="text-xs text-slate-400">{s.label}</div>
               </div>
             ))}
@@ -115,7 +115,7 @@ export function MathHome() {
                 <Link
                   key={stage.id}
                   to={`/math/${stage.id}`}
-                  className="card group relative overflow-hidden p-6 transition hover:-translate-y-1 hover:border-emerald-400/30"
+                  className="card group relative overflow-hidden p-6 transition hover:-translate-y-1 hover:border-amber-400/30"
                 >
                   <div className={`absolute inset-0 bg-gradient-to-br ${stage.gradient} opacity-0 transition group-hover:opacity-10`} />
                   <div className="relative">
@@ -133,7 +133,7 @@ export function MathHome() {
                       <span>{done > 0 ? `${done}/${stage.lessons.length}` : "未开始"}</span>
                     </div>
                     <div className="mt-2">
-                      <ProgressBar value={pct} gradient="from-emerald-500 to-cyan-500" />
+                      <ProgressBar value={pct} gradient="from-amber-500 to-orange-500" />
                     </div>
                   </div>
                 </Link>
@@ -156,7 +156,7 @@ export function MathHome() {
               return (
                 <div key={level} className="card p-5">
                   <div className="mb-2 flex items-center gap-2">
-                    <span className="grid h-7 w-7 place-items-center rounded-full bg-emerald-500/15 text-xs font-black text-emerald-300">
+                    <span className="grid h-7 w-7 place-items-center rounded-full bg-amber-500/15 text-xs font-black text-amber-300">
                       {i + 1}
                     </span>
                     <span className="font-bold">{level}</span>
@@ -178,7 +178,7 @@ export function MathHome() {
       {/* Pi feature */}
       <section className="px-4 pb-16">
         <div className="card relative mx-auto max-w-5xl overflow-hidden p-8 sm:p-10">
-          <div className="absolute inset-0 bg-gradient-to-br from-fuchsia-600/15 via-transparent to-emerald-500/15" />
+          <div className="absolute inset-0 bg-gradient-to-br from-fuchsia-600/15 via-transparent to-amber-500/15" />
           <div className="relative grid gap-8 lg:grid-cols-[1fr_1.1fr] lg:items-center">
             <div>
               <div className="chip mb-4 bg-fuchsia-500/15 text-fuchsia-200">π 专题</div>
@@ -202,11 +202,11 @@ export function MathHome() {
       {/* CTA */}
       <section className="px-4 pb-20">
         <div className="card relative mx-auto max-w-4xl overflow-hidden p-10 text-center">
-          <div className="absolute inset-0 bg-gradient-to-br from-emerald-600/15 via-transparent to-cyan-500/15" />
+          <div className="absolute inset-0 bg-gradient-to-br from-amber-600/15 via-transparent to-orange-500/15" />
           <div className="relative">
             <h2 className="text-3xl font-black">今天，先弄懂一个公式</h2>
             <p className="mx-auto mt-3 max-w-xl text-slate-300">登录后学习进度与 XP 会自动保存，换设备也能接着学。</p>
-            <Link to={user ? "/math/lesson/g7-numbers" : "/register"} className="btn mt-8 bg-gradient-to-r from-emerald-500 to-cyan-500 px-8 py-3.5 text-base text-white">
+            <Link to={user ? "/math/lesson/g7-numbers" : "/register"} className="btn mt-8 bg-gradient-to-r from-amber-500 to-orange-500 px-8 py-3.5 text-base text-white">
               {user ? "继续学习" : "免费注册，开始学习"}
             </Link>
           </div>

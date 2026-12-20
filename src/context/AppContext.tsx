@@ -116,6 +116,7 @@ interface RegisterData {
   name: string;
   email: string;
   password: string;
+  code: string;
 }
 
 interface AppContextValue {
@@ -290,7 +291,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return { ok: false, error: "请完整填写信息" };
     }
     if (users.some((u) => u.email === email)) {
-      return { ok: false, error: "该邮箱已注册" };
+      return { ok: false, error: "该邮箱已在本站注册" };
     }
 
     // 账号必须在云端创建，否则换设备后无法登录；服务器不可用时退回本地注册。
@@ -298,6 +299,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       name: data.name.trim(),
       email,
       password: data.password,
+      code: data.code,
       preferredLangs: data.preferredLangs,
       goal: data.goal,
     });

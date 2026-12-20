@@ -3,6 +3,7 @@
 // is unreachable the app keeps working from localStorage (offline mode).
 
 import { STORAGE_KEYS } from "./storage";
+import { ACTIVE_SITE } from "./site";
 import type { Progress, User } from "../context/AppContext";
 
 export interface CloudSession {
@@ -104,7 +105,7 @@ export async function cloudLogin(email: string, password: string): Promise<Cloud
   const res = await request<CloudSession>("/api/sync", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "login", email, password }),
+    body: JSON.stringify({ action: "login", email, password, site: ACTIVE_SITE }),
   });
   if (res.ok && res.data?.me) return { ok: true, session: res.data };
   // An older API deployment returns the legacy payload without `me`.
@@ -112,17 +113,29 @@ export async function cloudLogin(email: string, password: string): Promise<Cloud
   return { ok: false, error: res.error ?? "登录失败", offline: res.status === 0 };
 }
 
+// 注册前先给邮箱发 6 位验证码（10 分钟有效）
+export async function cloudSendCode(email: string): Promise<{ ok: boolean; error?: string }> {
+  const res = await request<{ sent?: boolean }>("/api/sync", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "send-code", email, site: ACTIVE_SITE }),
+  });
+  if (res.ok) return { ok: true };
+  return { ok: false, error: res.error ?? "验证码发送失败" };
+}
+
 export async function cloudRegister(data: {
   name: string;
   email: string;
   password: string;
+  code: string;
   preferredLangs: string[];
   goal: string;
 }): Promise<CloudAuthResult> {
   const res = await request<CloudSession>("/api/sync", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "register", ...data }),
+    body: JSON.stringify({ action: "register", ...data, site: ACTIVE_SITE }),
   });
   if (res.ok && res.data?.me) return { ok: true, session: res.data };
   if (res.ok) return { ok: false, error: "云端服务正在更新，请稍后重试", offline: true };
@@ -136,7 +149,7 @@ export async function cloudPullAll(): Promise<CloudSession | null> {
   const res = await request<CloudSession>("/api/sync", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: creds.email, auth: creds.auth }),
+    body: JSON.stringify({ email: creds.email, auth: creds.auth, site: ACTIVE_SITE }),
   });
   // Ignore incompatible responses (e.g. an older API deployment).
   return res.ok && res.data?.me ? res.data : null;
@@ -149,7 +162,7 @@ export async function cloudPushKey<T>(key: string, value: T): Promise<boolean> {
   const resp = await request<{ saved?: boolean }>("/api/store", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ key, value, email: creds.email, auth: creds.auth }),
+    body: JSON.stringify({ key, value, email: creds.email, auth: creds.auth, site: ACTIVE_SITE }),
   });
   return !!resp.data?.saved;
 }

@@ -81,6 +81,11 @@ function RequireAdmin({ children }: { children: ReactNode }) {
 }
 
 export default function App() {
+  useEffect(() => {
+    // 数学站使用黄色主题背景
+    document.body.classList.toggle("site-math", ACTIVE_SITE === "math");
+  }, []);
+
   return (
     <AppProvider>
       <BrowserRouter basename={BASENAME}>

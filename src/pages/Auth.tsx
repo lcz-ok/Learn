@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useApp } from "../context/AppContext";
 import { LANGUAGES } from "../data/languages";
 import { MATH_STATS } from "../data/math";
 import { ACTIVE_SITE } from "../lib/site";
+import { cloudSendCode } from "../lib/cloudApi";
 import type { LangCode } from "../data/types";
 
 const IS_MATH = ACTIVE_SITE === "math";
@@ -11,8 +12,8 @@ const IS_MATH = ACTIVE_SITE === "math";
 // Guest demo-account credentials banner shown on login & register pages
 function GuestBanner({ onUse }: { onUse?: (email: string, password: string) => void }) {
   return (
-    <div className={`rounded-xl border p-4 ${IS_MATH ? "border-emerald-400/30 bg-emerald-500/10" : "border-brand-400/30 bg-brand-500/10"}`}>
-      <div className={`flex items-center gap-2 text-sm font-bold ${IS_MATH ? "text-emerald-200" : "text-brand-200"}`}>
+    <div className={`rounded-xl border p-4 ${IS_MATH ? "border-amber-400/30 bg-amber-500/10" : "border-brand-400/30 bg-brand-500/10"}`}>
+      <div className={`flex items-center gap-2 text-sm font-bold ${IS_MATH ? "text-amber-200" : "text-brand-200"}`}>
         <span>🦊</span> 游客体验账号
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
@@ -34,7 +35,7 @@ function GuestBanner({ onUse }: { onUse?: (email: string, password: string) => v
           onClick={() => onUse("123@123", "123456")}
           className={`mt-3 w-full rounded-lg border px-3 py-2 text-sm font-semibold transition ${
             IS_MATH
-              ? "border-emerald-400/40 bg-emerald-500/20 text-emerald-100 hover:bg-emerald-500/30"
+              ? "border-amber-400/40 bg-amber-500/20 text-amber-100 hover:bg-amber-500/30"
               : "border-brand-400/40 bg-brand-500/20 text-brand-100 hover:bg-brand-500/30"
           }`}
         >
@@ -52,7 +53,7 @@ function AuthShell({ title, subtitle, children, footer }: { title: string; subti
       <div
         className={`relative hidden flex-col justify-between overflow-hidden p-12 lg:flex ${
           IS_MATH
-            ? "bg-gradient-to-br from-emerald-700 via-emerald-600 to-cyan-600"
+            ? "bg-gradient-to-br from-amber-700 via-amber-600 to-orange-600"
             : "bg-gradient-to-br from-brand-700 via-brand-600 to-accent-600"
         }`}
       >
@@ -100,7 +101,7 @@ function AuthShell({ title, subtitle, children, footer }: { title: string; subti
       <div className="flex flex-col justify-center px-4 py-10 sm:px-8">
         <div className="mx-auto w-full max-w-md">
           <Link to="/" className="mb-8 flex items-center gap-2 text-lg font-black lg:hidden">
-            <span className={`grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br ${IS_MATH ? "from-emerald-500 to-cyan-500" : "from-brand-500 to-accent-500"}`}>
+            <span className={`grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br ${IS_MATH ? "from-amber-500 to-orange-500" : "from-brand-500 to-accent-500"}`}>
               {IS_MATH ? "π" : "🌐"}
             </span>
             {IS_MATH ? "MathVerse" : "LinguaVerse"}
@@ -138,7 +139,7 @@ export function Login() {
     <AuthShell
       title="欢迎回来"
       subtitle={IS_MATH ? "继续你的数学学习之旅" : "继续你的语言学习之旅"}
-      footer={<>还没有账号？<Link to="/register" className={`font-semibold ${IS_MATH ? "text-emerald-300" : "text-brand-300"}`}>立即注册</Link></>}
+      footer={<>还没有账号？<Link to="/register" className={`font-semibold ${IS_MATH ? "text-amber-300" : "text-brand-300"}`}>立即注册</Link></>}
     >
       <form onSubmit={submit} className="space-y-4">
         <GuestBanner onUse={(e, p) => { setEmail(e); setPassword(p); }} />
@@ -176,6 +177,37 @@ export function Register() {
   const [langs, setLangs] = useState<LangCode[]>(["en"]);
   const [goal, setGoal] = useState(IS_MATH ? "基础补差" : "日常交流");
   const [error, setError] = useState("");
+  const [code, setCode] = useState("");
+  const [sending, setSending] = useState(false);
+  const [countdown, setCountdown] = useState(0);
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    if (countdown <= 0) return;
+    const timer = window.setTimeout(() => setCountdown((n) => n - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [countdown]);
+
+  const sendCode = async () => {
+    setError("");
+    setNotice("");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError("请先填写正确的邮箱");
+      return;
+    }
+    setSending(true);
+    const res = await cloudSendCode(email.trim());
+    setSending(false);
+    if (!res.ok) {
+      setError(res.error ?? "验证码发送失败");
+      if (res.error?.includes("网络")) {
+        setNotice("当前无法连接服务器，可留空验证码离线注册（仅保存在本机）");
+      }
+      return;
+    }
+    setNotice(`验证码已发送到 ${email.trim()}，10 分钟内有效`);
+    setCountdown(60);
+  };
 
   const toggleLang = (code: LangCode) => {
     setLangs((prev) => (prev.includes(code) ? prev.filter((l) => l !== code) : [...prev, code]));
@@ -188,7 +220,7 @@ export function Register() {
       setError("密码至少 6 位");
       return;
     }
-    const res = await register({ name, email, password, preferredLangs: langs, goal });
+    const res = await register({ name, email, password, code, preferredLangs: langs, goal });
     if (!res.ok) {
       setError(res.error ?? "注册失败");
       return;
@@ -200,7 +232,7 @@ export function Register() {
     <AuthShell
       title="创建账号"
       subtitle={IS_MATH ? "免费开始，从初一学到高等数学" : "免费开始，开启沉浸式学习"}
-      footer={<>已有账号？<Link to="/login" className={`font-semibold ${IS_MATH ? "text-emerald-300" : "text-brand-300"}`}>直接登录</Link></>}
+      footer={<>已有账号？<Link to="/login" className={`font-semibold ${IS_MATH ? "text-amber-300" : "text-brand-300"}`}>直接登录</Link></>}
     >
       <form onSubmit={submit} className="space-y-4">
         <GuestBanner />
@@ -209,8 +241,8 @@ export function Register() {
             <div>{error}</div>
             {error.includes("已注册") && (
               <p className="mt-2 text-xs leading-relaxed text-rose-100/80">
-                语言站与数学站共用同一个账号，注册过的账号不能再注册第二次。
-                <Link to="/login" className={`ml-1 font-semibold underline ${IS_MATH ? "text-emerald-200" : "text-brand-200"}`}>
+                语言站与数学站账号相互独立，同一个邮箱可以在两个站各注册一次；本站已注册过该邮箱。
+                <Link to="/login" className={`ml-1 font-semibold underline ${IS_MATH ? "text-amber-200" : "text-brand-200"}`}>
                   去登录 →
                 </Link>
               </p>
@@ -228,6 +260,29 @@ export function Register() {
         <div>
           <label className="mb-1.5 block text-sm font-semibold text-slate-300">密码</label>
           <input className="input" type="password" placeholder="至少 6 位" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        </div>
+        <div>
+          <label className="mb-1.5 block text-sm font-semibold text-slate-300">邮箱验证码</label>
+          <div className="flex gap-2">
+            <input
+              className="input flex-1"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              placeholder="6 位验证码"
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+            />
+            <button
+              type="button"
+              onClick={sendCode}
+              disabled={sending || countdown > 0}
+              className="btn-ghost shrink-0 px-4 text-sm"
+            >
+              {countdown > 0 ? `${countdown}s 后重发` : sending ? "发送中…" : "发送验证码"}
+            </button>
+          </div>
+          {notice && <p className={`mt-1.5 text-xs ${IS_MATH ? "text-amber-300" : "text-brand-300"}`}>{notice}</p>}
         </div>
         {!IS_MATH && (
           <div>

@@ -50,10 +50,10 @@ export function MathText({ text, className = "" }: { text: string; className?: s
 
 export function FormulaCard({ formula }: { formula: MathFormula }) {
   return (
-    <div className="rounded-xl border border-emerald-400/15 bg-emerald-500/[0.04] p-4">
-      <div className="text-xs font-bold uppercase tracking-wide text-emerald-300">{formula.name}</div>
+    <div className="rounded-xl border border-amber-400/15 bg-amber-500/[0.04] p-4">
+      <div className="text-xs font-bold uppercase tracking-wide text-amber-300">{formula.name}</div>
       <div className="mt-2 overflow-x-auto">
-        <div className="min-w-fit rounded-lg bg-black/20 px-4 py-3 text-center font-mono text-base leading-relaxed text-emerald-100 sm:text-lg">
+        <div className="min-w-fit rounded-lg bg-black/20 px-4 py-3 text-center font-mono text-base leading-relaxed text-amber-100 sm:text-lg">
           <MathText text={formula.expr} />
         </div>
       </div>

@@ -81,8 +81,8 @@ export function MathLessonPage() {
       if (picked) return "border-rose-400/60 bg-rose-500/15 text-rose-100";
       return "border-white/10 bg-white/[0.02] text-slate-400";
     }
-    if (picked) return "border-emerald-400/60 bg-emerald-500/15 text-white";
-    return "border-white/10 bg-white/5 text-slate-200 hover:border-emerald-400/30 hover:bg-white/10";
+    if (picked) return "border-amber-400/60 bg-amber-500/15 text-white";
+    return "border-white/10 bg-white/5 text-slate-200 hover:border-amber-400/30 hover:bg-white/10";
   };
 
   return (
@@ -90,7 +90,7 @@ export function MathLessonPage() {
       <header className="sticky top-0 z-40 border-b border-white/10 bg-ink-900/70 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-4">
           <Link to="/math" className="flex items-center gap-2">
-            <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-500 text-lg shadow-glow">
+            <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 text-lg shadow-glow">
               π
             </div>
             <span className="text-lg font-extrabold">MathVerse</span>
@@ -147,11 +147,11 @@ export function MathLessonPage() {
         {/* Concepts */}
         <section className="mt-8 space-y-4">
           <h2 className="flex items-center gap-2 text-xl font-extrabold">
-            <span className="text-emerald-300">01</span> 概念讲解
+            <span className="text-amber-300">01</span> 概念讲解
           </h2>
           {lesson.concepts.map((c, i) => (
             <div key={i} className="card p-5">
-              <h3 className="text-base font-bold text-emerald-200">{c.heading}</h3>
+              <h3 className="text-base font-bold text-amber-200">{c.heading}</h3>
               <div className="mt-2 space-y-2 text-sm leading-7 text-slate-300">
                 {c.body.map((p, j) => (
                   <p key={j}>
@@ -166,7 +166,7 @@ export function MathLessonPage() {
         {/* Formulas */}
         <section className="mt-10">
           <h2 className="flex items-center gap-2 text-xl font-extrabold">
-            <span className="text-emerald-300">02</span> 核心公式
+            <span className="text-amber-300">02</span> 核心公式
           </h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {lesson.formulas.map((f, i) => (
@@ -178,7 +178,7 @@ export function MathLessonPage() {
         {/* Example */}
         <section className="mt-10">
           <h2 className="flex items-center gap-2 text-xl font-extrabold">
-            <span className="text-emerald-300">03</span> 例题精讲
+            <span className="text-amber-300">03</span> 例题精讲
           </h2>
           <div className="card mt-4 p-5">
             <div className="rounded-xl bg-white/5 px-4 py-3 text-sm font-semibold leading-relaxed text-slate-100">
@@ -187,16 +187,16 @@ export function MathLessonPage() {
             <ol className="mt-4 space-y-2">
               {lesson.example.steps.map((s, i) => (
                 <li key={i} className="flex gap-3 text-sm leading-relaxed text-slate-300">
-                  <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-500/15 text-[11px] font-black text-emerald-300">
+                  <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-amber-500/15 text-[11px] font-black text-amber-300">
                     {i + 1}
                   </span>
                   <span><MathText text={s} /></span>
                 </li>
               ))}
             </ol>
-            <div className="mt-4 rounded-xl border border-emerald-400/20 bg-emerald-500/10 px-4 py-3">
-              <span className="text-xs font-bold uppercase tracking-wide text-emerald-300">答案</span>
-              <div className="mt-1 font-mono text-sm font-bold text-emerald-100">
+            <div className="mt-4 rounded-xl border border-amber-400/20 bg-amber-500/10 px-4 py-3">
+              <span className="text-xs font-bold uppercase tracking-wide text-amber-300">答案</span>
+              <div className="mt-1 font-mono text-sm font-bold text-amber-100">
                 <MathText text={lesson.example.answer} />
               </div>
             </div>
@@ -212,7 +212,7 @@ export function MathLessonPage() {
         <section className="mt-10">
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-xl font-extrabold">
-              <span className="text-emerald-300">04</span> 随堂练习
+              <span className="text-amber-300">04</span> 随堂练习
             </h2>
             <span className="text-xs text-slate-400">{answeredCount}/{total} 已作答</span>
           </div>
@@ -260,7 +260,7 @@ export function MathLessonPage() {
                 <button
                   onClick={handleSubmit}
                   disabled={answeredCount < total}
-                  className="btn bg-gradient-to-r from-emerald-500 to-cyan-500 px-6 text-white"
+                  className="btn bg-gradient-to-r from-amber-500 to-orange-500 px-6 text-white"
                 >
                   提交答案
                 </button>
@@ -270,7 +270,7 @@ export function MathLessonPage() {
               </>
             ) : !finished ? (
               <>
-                <button onClick={handleFinish} className="btn bg-gradient-to-r from-emerald-500 to-cyan-500 px-6 text-white">
+                <button onClick={handleFinish} className="btn bg-gradient-to-r from-amber-500 to-orange-500 px-6 text-white">
                   完成本节 +{lesson.xp} XP
                 </button>
                 <button onClick={retry} className="btn-ghost">重新作答</button>

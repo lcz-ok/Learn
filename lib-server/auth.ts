@@ -18,17 +18,6 @@ export function siteKvPrefix(site: SiteKind): string {
   return site === "math" ? "mv:" : "lv:";
 }
 
-export interface VerifyCodeEntry {
-  hash: string;
-  expiresAt: number;
-  sentAt: number;
-  attempts: number;
-}
-
-export function hashCode(email: string, code: string): string {
-  return sha256Hex(`${email}|${code}`);
-}
-
 export interface User {
   id: string;
   name: string;

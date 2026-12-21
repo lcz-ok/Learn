@@ -116,7 +116,6 @@ interface RegisterData {
   name: string;
   email: string;
   password: string;
-  code: string;
 }
 
 interface AppContextValue {
@@ -299,7 +298,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       name: data.name.trim(),
       email,
       password: data.password,
-      code: data.code,
       preferredLangs: data.preferredLangs,
       goal: data.goal,
     });

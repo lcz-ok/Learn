@@ -1,7 +1,7 @@
 {
   "name": "language",
   "private": true,
-  "version": "6.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,7 +9,7 @@
     "build:math": "tsc -b && vite build --mode math",
     "lint": "oxlint",
     "preview": "vite preview",
-    "serve": "node --env-file=.env server.mjs"
+    "serve": "node server.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.0",
@@ -18,14 +18,12 @@
     "@supabase/supabase-js": "^2.112.3",
     "@vercel/kv": "^3.0.0",
     "@vercel/node": "^6.0.0",
-    "nodemailer": "^10.6.8",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router-dom": "^7.18.2"
   },
   "devDependencies": {
     "@types/node": "^24.13.3",
-    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.1.0",

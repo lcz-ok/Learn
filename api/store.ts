@@ -60,7 +60,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === "GET") {
     const key = firstString(req.query.key);
     if (!key) return jsonError(res, 400, "missing key");
-    if (key === "codes") return jsonError(res, 403, "forbidden");
     if ((key === "users" || key === "progress") && !me.isAdmin) {
       return jsonError(res, 403, "forbidden");
     }
@@ -71,8 +70,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === "POST") {
     const key = firstString(body.key);
     if (!key) return jsonError(res, 400, "missing key");
-    // 验证码只能由 /api/sync 写入，禁止通过通用存储接口覆盖。
-    if (key === "codes") return jsonError(res, 403, "forbidden");
     const value = body.value;
 
     if (key === "users") {

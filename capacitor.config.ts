@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 // 同一个 Android 工程打两个包：
-//   npm run build && npx cap sync android                   -> LinguaVerse 6.0（语言站）
+//   npm run build && npx cap sync android                   -> LinguaVerse 1.0（语言站）
 //   npm run build:math && CAP_SITE=math npx cap sync android -> MathVerse 1.0（数学站）
 // appId 必须在打包时同步替换，否则两个包会互相覆盖安装。
 // 安装后直接加载线上站点，网站更新即同步，不需要重新发版。

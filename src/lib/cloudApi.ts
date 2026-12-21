@@ -113,22 +113,10 @@ export async function cloudLogin(email: string, password: string): Promise<Cloud
   return { ok: false, error: res.error ?? "登录失败", offline: res.status === 0 };
 }
 
-// 注册前先给邮箱发 6 位验证码（10 分钟有效）
-export async function cloudSendCode(email: string): Promise<{ ok: boolean; error?: string }> {
-  const res = await request<{ sent?: boolean }>("/api/sync", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "send-code", email, site: ACTIVE_SITE }),
-  });
-  if (res.ok) return { ok: true };
-  return { ok: false, error: res.error ?? "验证码发送失败" };
-}
-
 export async function cloudRegister(data: {
   name: string;
   email: string;
   password: string;
-  code: string;
   preferredLangs: string[];
   goal: string;
 }): Promise<CloudAuthResult> {

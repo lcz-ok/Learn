@@ -4,7 +4,6 @@
 // - Administrators receive the full user/progress snapshot.
 // - Accounts are scoped per site ("language" / "math"), so the same email can
 //   be registered once on each site with independent data.
-// - Registration requires a 6-digit code sent to the user's mailbox.
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { cors, handleOptions, jsonError, jsonOk, readSiteBucket, writeSiteBucket } from "../lib-server/shared";
 import {
@@ -12,17 +11,14 @@ import {
   AVATARS,
   type Progress,
   type User,
-  type VerifyCodeEntry,
   emptyProgress,
   ensureBuiltins,
-  hashCode,
   hashPassword,
   normalizeSite,
   uid,
   verifyUser,
   verifyWithPassword,
 } from "../lib-server/auth";
-import { sendVerificationCode } from "../lib-server/mail";
 
 interface AuthBody {
   action?: string;
@@ -32,13 +28,8 @@ interface AuthBody {
   name?: string;
   goal?: string;
   preferredLangs?: string[];
-  code?: string;
   site?: string;
 }
-
-const CODE_TTL_MS = 10 * 60 * 1000;
-const CODE_RESEND_MS = 60 * 1000;
-const CODE_MAX_ATTEMPTS = 5;
 
 function isEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -54,32 +45,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const body = (req.body ?? {}) as AuthBody;
-  const action = body.action === "register" ? "register" : body.action === "send-code" ? "send-code" : "login";
+  const action = body.action === "register" ? "register" : "login";
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   if (!email) return jsonError(res, 400, "请填写邮箱");
   const site = normalizeSite(body.site);
-
-  // 发送注册验证码：同一邮箱 60 秒内只能发一次，验证码 10 分钟有效。
-  if (action === "send-code") {
-    if (!isEmail(email)) return jsonError(res, 400, "邮箱格式不正确");
-    const codes = await readSiteBucket<Record<string, VerifyCodeEntry>>(site, "codes", {});
-    const now = Date.now();
-    const previous = codes[email];
-    if (previous && now - previous.sentAt < CODE_RESEND_MS) {
-      return jsonError(res, 429, "验证码已发送，请 60 秒后再试");
-    }
-    const code = String(Math.floor(100000 + Math.random() * 900000));
-    codes[email] = { hash: hashCode(email, code), expiresAt: now + CODE_TTL_MS, sentAt: now, attempts: 0 };
-    await writeSiteBucket(site, "codes", codes);
-
-    const sent = await sendVerificationCode(email, code, site);
-    if (!sent.ok) {
-      delete codes[email];
-      await writeSiteBucket(site, "codes", codes);
-      return jsonError(res, 503, sent.error ?? "验证码邮件发送失败");
-    }
-    return jsonOk(res, { sent: true, expiresIn: CODE_TTL_MS / 1000 });
-  }
 
   let users = (await readSiteBucket<unknown>(site, "users", [])) as User[];
   if (!Array.isArray(users)) users = [];
@@ -95,33 +64,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (action === "register") {
     const password = typeof body.password === "string" ? body.password : "";
     const name = typeof body.name === "string" ? body.name.trim() : "";
-    const code = typeof body.code === "string" ? body.code.trim() : "";
     if (!name || !password) return jsonError(res, 400, "请完整填写信息");
     if (password.length < 6) return jsonError(res, 400, "密码至少 6 位");
     if (!isEmail(email)) return jsonError(res, 400, "邮箱格式不正确");
-    if (!code) return jsonError(res, 400, "请填写邮箱验证码");
-
-    const codes = await readSiteBucket<Record<string, VerifyCodeEntry>>(site, "codes", {});
-    const entry = codes[email];
-    if (!entry) return jsonError(res, 400, "请先获取邮箱验证码");
-    if (entry.expiresAt < Date.now()) {
-      delete codes[email];
-      await writeSiteBucket(site, "codes", codes);
-      return jsonError(res, 400, "验证码已过期，请重新获取");
-    }
-    if (entry.attempts >= CODE_MAX_ATTEMPTS) {
-      delete codes[email];
-      await writeSiteBucket(site, "codes", codes);
-      return jsonError(res, 429, "验证码错误次数过多，请重新获取");
-    }
-    if (entry.hash !== hashCode(email, code)) {
-      entry.attempts += 1;
-      codes[email] = entry;
-      await writeSiteBucket(site, "codes", codes);
-      return jsonError(res, 400, "验证码错误");
-    }
-    delete codes[email];
-    await writeSiteBucket(site, "codes", codes);
 
     if (users.some((u) => u.email.toLowerCase() === email)) {
       return jsonError(res, 409, "该邮箱已在本站注册");

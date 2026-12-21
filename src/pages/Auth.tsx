@@ -1,10 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useApp } from "../context/AppContext";
 import { LANGUAGES } from "../data/languages";
 import { MATH_STATS } from "../data/math";
 import { ACTIVE_SITE } from "../lib/site";
-import { cloudSendCode } from "../lib/cloudApi";
 import type { LangCode } from "../data/types";
 
 const IS_MATH = ACTIVE_SITE === "math";
@@ -177,37 +176,6 @@ export function Register() {
   const [langs, setLangs] = useState<LangCode[]>(["en"]);
   const [goal, setGoal] = useState(IS_MATH ? "基础补差" : "日常交流");
   const [error, setError] = useState("");
-  const [code, setCode] = useState("");
-  const [sending, setSending] = useState(false);
-  const [countdown, setCountdown] = useState(0);
-  const [notice, setNotice] = useState("");
-
-  useEffect(() => {
-    if (countdown <= 0) return;
-    const timer = window.setTimeout(() => setCountdown((n) => n - 1), 1000);
-    return () => window.clearTimeout(timer);
-  }, [countdown]);
-
-  const sendCode = async () => {
-    setError("");
-    setNotice("");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setError("请先填写正确的邮箱");
-      return;
-    }
-    setSending(true);
-    const res = await cloudSendCode(email.trim());
-    setSending(false);
-    if (!res.ok) {
-      setError(res.error ?? "验证码发送失败");
-      if (res.error?.includes("网络")) {
-        setNotice("当前无法连接服务器，可留空验证码离线注册（仅保存在本机）");
-      }
-      return;
-    }
-    setNotice(`验证码已发送到 ${email.trim()}，10 分钟内有效`);
-    setCountdown(60);
-  };
 
   const toggleLang = (code: LangCode) => {
     setLangs((prev) => (prev.includes(code) ? prev.filter((l) => l !== code) : [...prev, code]));
@@ -220,7 +188,7 @@ export function Register() {
       setError("密码至少 6 位");
       return;
     }
-    const res = await register({ name, email, password, code, preferredLangs: langs, goal });
+    const res = await register({ name, email, password, preferredLangs: langs, goal });
     if (!res.ok) {
       setError(res.error ?? "注册失败");
       return;
@@ -260,29 +228,6 @@ export function Register() {
         <div>
           <label className="mb-1.5 block text-sm font-semibold text-slate-300">密码</label>
           <input className="input" type="password" placeholder="至少 6 位" value={password} onChange={(e) => setPassword(e.target.value)} required />
-        </div>
-        <div>
-          <label className="mb-1.5 block text-sm font-semibold text-slate-300">邮箱验证码</label>
-          <div className="flex gap-2">
-            <input
-              className="input flex-1"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              placeholder="6 位验证码"
-              value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-            />
-            <button
-              type="button"
-              onClick={sendCode}
-              disabled={sending || countdown > 0}
-              className="btn-ghost shrink-0 px-4 text-sm"
-            >
-              {countdown > 0 ? `${countdown}s 后重发` : sending ? "发送中…" : "发送验证码"}
-            </button>
-          </div>
-          {notice && <p className={`mt-1.5 text-xs ${IS_MATH ? "text-amber-300" : "text-brand-300"}`}>{notice}</p>}
         </div>
         {!IS_MATH && (
           <div>

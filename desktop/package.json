@@ -1,7 +1,7 @@
 {
   "name": "linguaverse-desktop",
   "productName": "LinguaVerse",
-  "version": "6.0.0",
+  "version": "1.0.0",
   "description": "LinguaVerse 沉浸式多语种学习平台 桌面版",
   "main": "main.cjs",
   "author": "LinguaVerse",

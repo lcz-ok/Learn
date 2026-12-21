@@ -1,4 +1,4 @@
-name: Build and Release (LinguaVerse)
+name: Build and Release (LinguaVerse + MathVerse)
 
 on:
   workflow_dispatch:
@@ -13,8 +13,20 @@ env:
 
 jobs:
   android:
-    name: Android APK
+    name: Android (${{ matrix.name }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: LinguaVerse
+            script: build
+            site: language
+            appId: com.linguaverse.app
+          - name: MathVerse
+            script: build:math
+            site: math
+            appId: com.mathverse.app
     steps:
       - uses: actions/checkout@v4
 
@@ -32,29 +44,47 @@ jobs:
         run: npm install
 
       - name: Build web app
-        run: npm run build
+        env:
+          VITE_SITE: ${{ matrix.site }}
+        run: npm run ${{ matrix.script }}
 
       - name: Sync Capacitor Android
+        env:
+          CAP_SITE: ${{ matrix.site }}
         run: npx cap sync android
 
       - name: Build signed APK
+        env:
+          CAP_APP_ID: ${{ matrix.appId }}
+          CAP_APP_NAME: ${{ matrix.name }}
+          CAP_VERSION_CODE: "1"
+          CAP_VERSION_NAME: "1.0"
         run: |
           chmod +x android/gradlew
           cd android
           ./gradlew assembleRelease --no-daemon
 
       - name: Rename APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk "LinguaVerse-${GITHUB_REF_NAME}.apk"
+        run: cp android/app/build/outputs/apk/release/app-release.apk "${{ matrix.name }}-1.0.0-android.apk"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: android-apk
-          path: "LinguaVerse-*.apk"
+          name: android-${{ matrix.site }}
+          path: "${{ matrix.name }}-1.0.0-android.apk"
           if-no-files-found: error
 
-  desktop-windows:
-    name: Desktop (Windows)
-    runs-on: windows-latest
+  desktop:
+    name: Desktop ${{ matrix.name }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        app:
+          - name: LinguaVerse
+            dir: desktop
+          - name: MathVerse
+            dir: desktop-math
+        os: [windows-latest, macos-latest, ubuntu-latest]
     steps:
       - uses: actions/checkout@v4
 
@@ -63,46 +93,38 @@ jobs:
           node-version: 20
 
       - name: Install dependencies
-        working-directory: desktop
+        working-directory: ${{ matrix.app.dir }}
         run: npm install
 
-      - name: Package portable exe
-        working-directory: desktop
+      - name: Package Windows portable
+        if: runner.os == 'Windows'
+        working-directory: ${{ matrix.app.dir }}
         run: npx electron-builder --win portable --publish never
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: desktop-windows
-          path: desktop/release/*.exe
-          if-no-files-found: error
+      - name: Package macOS dmg
+        if: runner.os == 'macOS'
+        working-directory: ${{ matrix.app.dir }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --mac dmg --universal --publish never
 
-  desktop-linux:
-    name: Desktop (Linux)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Install dependencies
-        working-directory: desktop
-        run: npm install
-
-      - name: Package AppImage
-        working-directory: desktop
+      - name: Package Linux AppImage
+        if: runner.os == 'Linux'
+        working-directory: ${{ matrix.app.dir }}
         run: npx electron-builder --linux AppImage --publish never
 
       - uses: actions/upload-artifact@v4
         with:
-          name: desktop-linux
-          path: desktop/release/*.AppImage
+          name: desktop-${{ matrix.app.name }}-${{ runner.os }}
+          path: |
+            ${{ matrix.app.dir }}/release/*.exe
+            ${{ matrix.app.dir }}/release/*.dmg
+            ${{ matrix.app.dir }}/release/*.AppImage
           if-no-files-found: error
 
   release:
     name: Publish release
-    needs: [android, desktop-windows, desktop-linux]
+    needs: [android, desktop]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -116,13 +138,23 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          name: LinguaVerse ${{ github.ref_name }}
+          name: 1.0
           body: |
-            LinguaVerse（语言站）${{ github.ref_name }}。
+            LinguaVerse + MathVerse 1.0 全端发布。
 
-            - 手机端：LinguaVerse-${{ github.ref_name }}.apk
-            - 电脑端：Windows 便携版 exe、Linux AppImage
-            - 网页端：https://lczl.bbroot.com
+            **外语应用 LinguaVerse**
+            - Windows：LinguaVerse 1.0.0.exe（便携版）
+            - Linux：LinguaVerse-1.0.0.AppImage
+            - macOS：LinguaVerse-1.0.0.dmg（Intel / Apple Silicon 通用）
+            - Android：LinguaVerse-1.0.0-android.apk
+
+            **数学应用 MathVerse**
+            - Windows：MathVerse 1.0.0.exe（便携版）
+            - Linux：MathVerse-1.0.0.AppImage
+            - macOS：MathVerse-1.0.0.dmg（Intel / Apple Silicon 通用）
+            - Android：MathVerse-1.0.0-android.apk
+
+            网页端：https://lczl.bbroot.com ｜ 数学站：https://lczm.bbroot.com
 
             手机与电脑端直接加载线上网站，网站更新会自动同步，无需重新安装。
             未注册登录只能浏览使用介绍，登录后才能进入课程、保存学习进度。

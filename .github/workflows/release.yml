@@ -138,7 +138,7 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          name: 1.0
+          name: "1.0"
           body: |
             LinguaVerse + MathVerse 1.0 全端发布。
 

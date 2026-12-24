@@ -1,6 +1,9 @@
 // MathVerse 课程数据：初一 → 高三 → 高等数学 → 进阶专题（算 π / 欧拉公式）
 // 公式里的 ^{...} 表示上标、_{...} 表示下标，由 MathText 组件渲染。
 import { MATH_EXTRA_LESSONS } from "./math-extra";
+import { MATH_MORE_1 } from "./math-more-1";
+import { MATH_MORE_2 } from "./math-more-2";
+import { MATH_MORE_3 } from "./math-more-3";
 
 export type MathStageId =
   | "g7"
@@ -37,6 +40,24 @@ export interface MathExercise {
   explanation: string;
 }
 
+/** 手算推演里的表格：用于把 π 的每一位、每个中间量逐行摆出来 */
+export interface MathLabTable {
+  caption?: string;
+  head: string[];
+  rows: string[][];
+  note?: string;
+}
+
+/** 手算推演里的一个步骤块，可含讲解、清单、表格与代码 */
+export interface MathLabBlock {
+  heading: string;
+  body?: string[];
+  bullets?: string[];
+  table?: MathLabTable;
+  code?: { lang: string; title?: string; content: string };
+  callout?: string;
+}
+
 export interface MathLesson {
   id: string;
   title: string;
@@ -48,6 +69,8 @@ export interface MathLesson {
   formulas: MathFormula[];
   example: MathExample;
   exercises: MathExercise[];
+  /** 可选：硬核手算推演，渲染在例题之后、练习之前 */
+  lab?: MathLabBlock[];
 }
 
 export interface MathStage {
@@ -1099,14 +1122,14 @@ const g10: MathStage = {
         { name: "积与商", expr: "log_{a}(MN) = log_{a}M + log_{a}N；log_{a}(M/N) = log_{a}M − log_{a}N" },
         { name: "幂的对数", expr: "log_{a}M^{n} = n log_{a}M" },
         { name: "换底公式", expr: "log_{a}b = ln b / ln a" },
-        { name: "恒等式", expr: "a^{log_{a}N} = N" },
+        { name: "恒等式", expr: "u = log_{a}N ⇒ a^{u} = N" },
       ],
       example: {
-        problem: "计算 log_{2}8、log_{2}(4 × 8) 与 2^{log_{2}5}。",
+        problem: "计算 log_{2}8、log_{2}(4 × 8) 与 2^{log₂5}。",
         steps: [
           "因为 2^{3} = 8，所以 log_{2}8 = 3。",
           "log_{2}(4 × 8) = log_{2}4 + log_{2}8 = 2 + 3 = 5，也可由 2^{5} = 32 验证。",
-          "由恒等式 a^{log_{a}N} = N，得 2^{log_{2}5} = 5。",
+          "由恒等式，把 u = log_{2}5 代回 2^{u}，结果就是 5。",
         ],
         answer: "3；5；5",
         tip: "对数题先问自己：底数的几次方等于真数？这比套公式更直观。",
@@ -1125,10 +1148,10 @@ const g10: MathStage = {
           explanation: "log_{2}8 = 3，log_{2}4 = 2，和为 5。",
         },
         {
-          question: "3^{log_{3}7} 的值是？",
+          question: "3^{log₃7} 的值是？",
           options: ["3", "7", "21", "1"],
           answer: 1,
-          explanation: "由 a^{log_{a}N} = N，结果为 7。",
+          explanation: "由恒等式，3 的 log₃7 次方就等于 7。",
         },
       ],
     },
@@ -1895,7 +1918,7 @@ const calc: MathStage = {
         { name: "重要极限二", expr: "lim_{x→∞} (1 + 1/x)^{x} = e" },
         { name: "等价无穷小", expr: "1 − cos x ~ x^{2}/2，ln(1 + x) ~ x" },
         { name: "洛必达法则", expr: "lim f(x)/g(x) = lim f'(x)/g'(x)" },
-        { name: "连续", expr: "lim_{x→x_{0}} f(x) = f(x_{0})" },
+        { name: "连续", expr: "lim_{x→x₀} f(x) = f(x₀)" },
       ],
       example: {
         problem: "求 lim_{x→0} sin 3x / x 与 lim_{x→0} (1 − cos x)/x^{2}。",
@@ -2105,10 +2128,10 @@ const calc: MathStage = {
         steps: [
           "分离变量：dy/y = 2x dx（y ≠ 0）。",
           "两边积分：ln|y| = x^{2} + C_{1}。",
-          "取指数得 y = C e^{x^{2}}，C 为任意常数。",
+          "取指数得 y = C·e^{x²}，C 为任意常数。",
           "等比级数公比 1/2，和为 1/(1 − 1/2) = 2。",
         ],
-        answer: "y = C e^{x^{2}}；级数和为 2",
+        answer: "y = C·e^{x²}；级数和为 2",
         tip: "分离变量后两边都要积分，常数只写一个就够，最后合并进 C。",
       },
       exercises: [
@@ -2243,6 +2266,7 @@ const advanced: MathStage = {
           body: [
             "每增加一项，结果大约多出 14 位有效数字，是现代计算 π 纪录的主力算法。",
             "它利用模形式和椭圆积分，属于“超收敛”级数。",
+            "想动手的可以直接去「Chudnovsky 公式：每项 14 位」与「手算 70 位 π：六项流水线」两节课，那里把每一项的分子、分母、累加和与验收表全部展开了。",
           ],
         },
       ],
@@ -2357,10 +2381,16 @@ const advanced: MathStage = {
   ],
 };
 
-// 每个阶段在原有课程后追加扩展课程（见 math-extra.ts）
+// 每个阶段在原有课程后追加扩展课程（见 math-extra.ts / math-more-*.ts）
 export const MATH_STAGES: MathStage[] = [g7, g8, g9, g10, g11, g12, calc, advanced].map((stage) => ({
   ...stage,
-  lessons: [...stage.lessons, ...(MATH_EXTRA_LESSONS[stage.id] ?? [])],
+  lessons: [
+    ...stage.lessons,
+    ...(MATH_EXTRA_LESSONS[stage.id] ?? []),
+    ...(MATH_MORE_1[stage.id] ?? []),
+    ...(MATH_MORE_2[stage.id] ?? []),
+    ...(MATH_MORE_3[stage.id] ?? []),
+  ],
 }));
 
 export const getMathStage = (id: string): MathStage | null =>

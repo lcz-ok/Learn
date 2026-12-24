@@ -30,8 +30,8 @@ export function MathHome() {
             <a href="#stages" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-300 hover:bg-white/5 hover:text-white">
               课程地图
             </a>
-            <Link to="/math/lesson/adv-pi-series" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-300 hover:bg-white/5 hover:text-white">
-              算 π 专题
+            <Link to="/math/lesson/adv-pi-70" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-300 hover:bg-white/5 hover:text-white">
+              算 π 70 位
             </Link>
           </nav>
           <div className="flex items-center gap-2">
@@ -73,14 +73,14 @@ export function MathHome() {
             </span>
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-base text-slate-300 sm:text-lg">
-            从初一的有理数一路走到高等数学的极限与积分，再到用级数亲手算 π。
+            从初一的有理数一路走到高等数学的极限与积分，再用 Chudnovsky 算法亲手把 π 算到小数点后 70 位。
             每节课都有概念讲解、核心公式、例题步骤与随堂练习，学完就能用。
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <Link to="/math/lesson/g7-numbers" className="btn bg-gradient-to-r from-amber-500 to-orange-500 px-6 py-3 text-base text-white shadow-glow">
               从第一课开始 →
             </Link>
-            <Link to="/math/lesson/adv-pi-series" className="btn-ghost px-6 py-3 text-base">看怎么算 π</Link>
+            <Link to="/math/lesson/adv-pi-70" className="btn-ghost px-6 py-3 text-base">看怎么算 π 70 位</Link>
           </div>
 
           <div className="mx-auto mt-14 grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-4">
@@ -181,19 +181,22 @@ export function MathHome() {
           <div className="absolute inset-0 bg-gradient-to-br from-fuchsia-600/15 via-transparent to-amber-500/15" />
           <div className="relative grid gap-8 lg:grid-cols-[1fr_1.1fr] lg:items-center">
             <div>
-              <div className="chip mb-4 bg-fuchsia-500/15 text-fuchsia-200">π 专题</div>
-              <h2 className="text-3xl font-black">亲手把 π 算出来</h2>
+              <div className="chip mb-4 bg-fuchsia-500/15 text-fuchsia-200">π 计算实验室</div>
+              <h2 className="text-3xl font-black">亲手把 π 算到 70 位</h2>
               <p className="mt-3 text-sm leading-relaxed text-slate-300">
-                从刘徽割圆到莱布尼茨级数，再到马青公式与 Chudnovsky 算法。
-                不背结论，直接看公式怎么推导、代码怎么写、精度怎么涨。
+                不用浮点数，不用计算器：Chudnovsky 公式每加一项就多锁定 14 位，
+                六项之后就能把 π 写到小数点后 70 位。每一步的分子、分母、累加和与验收表都摆在页面上，可以逐行核对。
               </p>
-              <Link to="/math/lesson/adv-pi-series" className="btn mt-6 bg-gradient-to-r from-fuchsia-500 to-indigo-500 text-white">
-                进入算 π 课堂 →
-              </Link>
+              <div className="mt-6 flex flex-wrap gap-2">
+                <Link to="/math/lesson/adv-pi-chudnovsky" className="btn-ghost text-sm">先看公式怎么来</Link>
+                <Link to="/math/lesson/adv-pi-70" className="btn bg-gradient-to-r from-fuchsia-500 to-indigo-500 text-white">
+                  开始手算 70 位 →
+                </Link>
+              </div>
             </div>
             <div className="grid gap-3">
-              <FormulaCard formula={{ name: "莱布尼茨", expr: "π/4 = 1 − 1/3 + 1/5 − 1/7 + …", note: "形式优美，但收敛慢。" }} />
-              <FormulaCard formula={{ name: "马青公式", expr: "π/4 = 4 arctan(1/5) − arctan(1/239)", note: "每项衰减极快，10 项就有十几位精度。" }} />
+              <FormulaCard formula={{ name: "Chudnovsky", expr: "π = 426880√10005 / Σ (−1)^{k}(6k)!(13591409 + 545140134k) / ((3k)!(k!)^{3}640320^{3k})", note: "每项约 14 位，六项就是 70 位。" }} />
+              <FormulaCard formula={{ name: "算出来的 70 位", expr: "3.1415926535897932384626433832795028841971693993751058209749445923078164", note: "与手算流水线逐位核对，全部一致。" }} />
             </div>
           </div>
         </div>

@@ -208,11 +208,102 @@ export function MathLessonPage() {
           </div>
         </section>
 
+        {/* Lab：硬核手算推演 */}
+        {lesson.lab && lesson.lab.length > 0 && (
+          <section className="mt-10">
+            <h2 className="flex items-center gap-2 text-xl font-extrabold">
+              <span className="text-amber-300">04</span> 手算推演
+            </h2>
+            <div className="mt-4 space-y-4">
+              {lesson.lab.map((block, bi) => (
+                <div key={bi} className="card p-5">
+                  <h3 className="text-base font-bold text-amber-200">
+                    <MathText text={block.heading} />
+                  </h3>
+                  {block.body && block.body.length > 0 && (
+                    <div className="mt-2 space-y-2 text-sm leading-7 text-slate-300">
+                      {block.body.map((p, j) => (
+                        <p key={j}>
+                          <MathText text={p} />
+                        </p>
+                      ))}
+                    </div>
+                  )}
+                  {block.bullets && block.bullets.length > 0 && (
+                    <ul className="mt-3 space-y-1.5 text-sm leading-relaxed text-slate-300">
+                      {block.bullets.map((b, j) => (
+                        <li key={j} className="flex gap-2">
+                          <span className="mt-0.5 text-amber-300">·</span>
+                          <span><MathText text={b} /></span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {block.table && (
+                    <div className="mt-4 overflow-x-auto rounded-xl border border-white/10">
+                      {block.table.caption && (
+                        <div className="border-b border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold text-slate-300">
+                          {block.table.caption}
+                        </div>
+                      )}
+                      <table className="w-full min-w-fit text-left text-xs">
+                        <thead>
+                          <tr className="bg-white/[0.03] text-slate-300">
+                            {block.table.head.map((h, hi) => (
+                              <th key={hi} className="whitespace-nowrap px-3 py-2 font-bold">
+                                <MathText text={h} />
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {block.table.rows.map((row, ri) => (
+                            <tr key={ri} className="border-t border-white/5 text-slate-300">
+                              {row.map((cell, ci) => (
+                                <td key={ci} className="whitespace-nowrap px-3 py-2 font-mono">
+                                  <MathText text={cell} />
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      {block.table.note && (
+                        <div className="border-t border-white/10 px-4 py-2 text-[11px] leading-relaxed text-slate-400">
+                          <MathText text={block.table.note} />
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {block.code && (
+                    <div className="mt-4 overflow-hidden rounded-xl border border-white/10 bg-black/40">
+                      {block.code.title && (
+                        <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 text-[11px] font-semibold text-slate-400">
+                          <span>{block.code.title}</span>
+                          <span className="uppercase tracking-wide">{block.code.lang}</span>
+                        </div>
+                      )}
+                      <pre className="overflow-x-auto px-4 py-3 text-[11px] leading-relaxed text-amber-100 sm:text-xs">
+                        <code>{block.code.content}</code>
+                      </pre>
+                    </div>
+                  )}
+                  {block.callout && (
+                    <div className="mt-3 rounded-xl border border-amber-400/20 bg-amber-500/10 px-4 py-3 text-xs leading-relaxed text-amber-100">
+                      <MathText text={block.callout} />
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* Exercises */}
         <section className="mt-10">
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-xl font-extrabold">
-              <span className="text-amber-300">04</span> 随堂练习
+              <span className="text-amber-300">{lesson.lab && lesson.lab.length > 0 ? "05" : "04"}</span> 随堂练习
             </h2>
             <span className="text-xs text-slate-400">{answeredCount}/{total} 已作答</span>
           </div>
